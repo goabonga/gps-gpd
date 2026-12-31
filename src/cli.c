@@ -19,7 +19,8 @@ int gps_gpd_cli(int argc, char **argv, FILE *out, FILE *err)
 	    (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0)) {
 		fputs(usage, out);
 		fputs("\nA terminal application for GPS positioning that has "
-		      "no feature yet.\nq or Ctrl+Q quits.\n",
+		      "no feature yet.\nF1 or ? shows the shortcuts; q "
+		      "or Ctrl+Q quits.\n",
 		      out);
 		return 0;
 	}
