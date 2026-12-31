@@ -4,6 +4,7 @@
 
 """Drive the gps-gpd interface in a pseudo-terminal: python3 test_ui.py BINARY."""
 
+import errno
 import fcntl
 import os
 import pty
@@ -18,14 +19,78 @@ import time
 import unittest
 
 BINARY = os.path.abspath(sys.argv.pop(1)) if len(sys.argv) > 1 else "build/gps"
+DAEMON = os.path.join(os.path.dirname(BINARY), "gps-daemon")
 VERSION = subprocess.run([BINARY, "--version"], capture_output=True,
                          check=True).stdout.strip()
+
+
+def sentence(fields):
+    checksum = 0
+    for byte in fields.encode():
+        checksum ^= byte
+    return f"${fields}*{checksum:02X}\r\n".encode()
+
+
+# What a receiver in Paris writes every second, and one without a fix.
+FIX = (sentence("GPGGA,123519,4851.396,N,00221.132,E,1,08,0.9,35.0,M,46.9,M,,") +
+       sentence("GPRMC,123519,A,4851.396,N,00221.132,E,022.4,084.4,311226,003.1,W") +
+       sentence("GPGSA,A,3,04,05,,09,12,,,24,,,,,2.5,1.3,2.1") +
+       sentence("GPGSV,1,1,11,01,40,083,46"))
+NO_FIX = (sentence("GPGGA,,,,,,0,00,99.99,,,,,,") + sentence("GPRMC,,V,,,,,,,,,,N") +
+          sentence("GPGSV,1,1,03,01,40,083,"))
 
 
 class UiTests(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.TemporaryDirectory()
         self.addCleanup(self.home.cleanup)
+
+    def daemon(self, *args):
+        """Starts gps-daemon on the socket of the interface, looking for the
+        devices in a scratch directory, never in /dev."""
+        self.devices = os.path.join(self.home.name, "dev")
+        os.makedirs(self.devices, exist_ok=True)
+        path = os.path.join(self.home.name, "gps-daemon.sock")
+        process = subprocess.Popen([DAEMON, "--socket", path, "--scan", self.devices, *args],
+                                   stderr=subprocess.DEVNULL)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.terminate)
+        deadline = time.monotonic() + 10
+        while not os.path.exists(path):
+            self.assertLess(time.monotonic(), deadline, "no socket")
+            time.sleep(0.02)
+        return process
+
+    def plug(self, name, said=FIX):
+        """Plugs in a receiver that keeps writing said: a pseudo-terminal
+        under the name of a serial device. Returns what unplugs it."""
+        master, other = os.openpty()
+        path = os.path.join(self.home.name, "dev", name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        os.symlink(os.ttyname(other), path)
+        os.close(other)
+        # Another process writes: the interface is forked later, which a
+        # thread of this one would make unsafe.
+        writer = subprocess.Popen(
+            [sys.executable, "-c",
+             "import os, sys, time\n"
+             "said = bytes.fromhex(sys.argv[2])\n"
+             "while True:\n"
+             "    os.write(int(sys.argv[1]), said)\n"
+             "    time.sleep(0.05)\n",
+             str(master), said.hex()],
+            pass_fds=[master], stderr=subprocess.DEVNULL)
+
+        def unplug():
+            if writer.poll() is not None:
+                return
+            writer.kill()
+            writer.wait()
+            os.close(master)
+            os.unlink(path)
+
+        self.addCleanup(unplug)
+        return unplug
 
     def configure(self, text):
         folder = os.path.join(self.home.name, "gps-gpd")
@@ -43,7 +108,9 @@ class UiTests(unittest.TestCase):
             env.pop("NO_COLOR", None)
             env.pop("CTUI_ASCII", None)
             env.update(extra)
-            os.execve(BINARY, [BINARY, *args], env)
+            # Never the socket of a daemon of the machine.
+            socket = os.path.join(self.home.name, "gps-daemon.sock")
+            os.execve(BINARY, [BINARY, "--socket", socket, "--interval", "0.1", *args], env)
         self.addCleanup(self.reap, pid, master)
         return pid, master
 
@@ -73,6 +140,36 @@ class UiTests(unittest.TestCase):
             data += chunk
         self.assertIn(needle, data)
         return data
+
+    def drain(self, master, quiet=0.15):
+        """Reads what the interface wrote until it stays quiet."""
+        data = b""
+        while select.select([master], [], [], quiet)[0]:
+            try:
+                data += os.read(master, 65536)
+            except OSError:
+                break
+        return data
+
+    def shown(self, master, needle, columns=100, timeout=10, rows=24):
+        """Waits for needle on a screen drawn again in full, and returns that
+        screen: a terminal is sent the changed cells only, which seldom hold
+        a whole text."""
+        self.widths = getattr(self, "widths", {})
+        end = time.monotonic() + timeout
+        data = b""
+        while time.monotonic() < end:
+            self.drain(master)
+            width = self.widths[master] = self.widths.get(master, columns) + 1
+            fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", rows, width, 0, 0))
+            data = self.drain(master, 0.3)
+            if needle in data:
+                return data
+        self.fail(f"{needle!r} not shown; got {data[-400:]!r}")
+
+    def quit(self, pid, master):
+        os.write(master, b"q")
+        self.assertEqual(self.wait_exit(pid, master), 0)
 
     def wait_exit(self, pid, master, timeout=10):
         end = time.monotonic() + timeout
@@ -205,6 +302,84 @@ class UiTests(unittest.TestCase):
         self.assertTrue(self.still_running(pid, master))
         os.write(master, b"x")
         self.assertEqual(self.wait_exit(pid, master), 0)
+
+    def test_shows_what_the_receiver_gives(self):
+        self.daemon()
+        self.plug("ttyUSB0")
+        pid, master = self.spawn(columns=200)
+        data = self.shown(master, b"48.856600 N", columns=200)
+        for text in (b"ttyUSB0, 9600 baud", b"3D, GPS", b"2.352200 E", b"35.0 m",
+                     b"41.5 km/h", b"84.4 deg (E)", b"2026-12-31 12:35:19 UTC",
+                     b"8 used, 11 in view", b"HDOP 1.3, VDOP 2.1, PDOP 2.5", b"3D fix"):
+            self.assertIn(text, data)
+        self.quit(pid, master)
+
+    def test_says_when_the_daemon_does_not_answer(self):
+        pid, master = self.spawn(columns=200)
+        data = self.read_until(master, b"Is it running?")
+        self.assertIn(b"gps-daemon does not answer on " +
+                      os.path.join(self.home.name, "gps-daemon.sock").encode(), data)
+        self.assertIn(b"systemctl start gps-daemon.service", data)
+        self.quit(pid, master)
+
+    def test_says_when_there_is_no_receiver(self):
+        self.daemon()
+        pid, master = self.spawn(columns=200)
+        data = self.read_until(master, b"no receiver")
+        self.assertIn(b"No GPS receiver: gps-daemon is looking for one.", data)
+        self.quit(pid, master)
+
+    def test_says_when_the_receiver_has_no_fix(self):
+        self.daemon()
+        self.plug("ttyACM0", NO_FIX)
+        pid, master = self.spawn(columns=200)
+        data = self.shown(master, b"has no fix yet.", columns=200)
+        self.assertIn(b"ttyACM0 has no fix yet.", data)
+        self.assertIn(b"0 used, 3 in view", data)
+        self.assertIn(b"no fix", data)
+        self.assertNotIn(b"Latitude", data)
+        self.quit(pid, master)
+
+    def test_says_why_a_device_cannot_be_opened(self):
+        self.daemon()
+        with open(os.path.join(self.devices, "ttyUSB0"), "w"):
+            pass
+        pid, master = self.spawn(columns=200)
+        data = self.shown(master, b"gps-daemon cannot open", columns=200)
+        self.assertIn(b"ttyUSB0: " + os.strerror(errno.ENOTTY).encode(), data)
+        self.quit(pid, master)
+
+    def test_follows_a_receiver_plugged_in_and_out(self):
+        self.daemon()
+        pid, master = self.spawn(columns=200)
+        self.read_until(master, b"No GPS receiver")
+        unplug = self.plug("ttyUSB0")
+        self.shown(master, b"48.856600 N", columns=200)
+        unplug()
+        data = self.shown(master, b"No GPS receiver", columns=200)
+        self.assertNotIn(b"48.856600 N", data)
+        self.plug("ttyUSB1")
+        data = self.shown(master, b"48.856600 N", columns=200)
+        self.assertIn(b"ttyUSB1, 9600 baud", data)
+        self.quit(pid, master)
+
+    def test_keeps_the_fix_when_the_daemon_stops(self):
+        daemon = self.daemon()
+        self.plug("ttyUSB0")
+        pid, master = self.spawn(columns=200)
+        self.shown(master, b"48.856600 N", columns=200)
+        daemon.terminate()
+        daemon.wait()
+        data = self.shown(master, b"gps-daemon: ", columns=200)
+        self.assertIn(b"48.856600 N", data)
+        self.quit(pid, master)
+
+    def test_shows_a_daemon_started_after_the_interface(self):
+        pid, master = self.spawn(columns=200)
+        self.read_until(master, b"gps-daemon does not answer")
+        self.daemon()
+        self.shown(master, b"No GPS receiver", columns=200)
+        self.quit(pid, master)
 
     def test_an_invalid_configuration_stops_before_the_interface(self):
         self.configure("[colours]\n")
