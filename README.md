@@ -11,7 +11,9 @@ A terminal application for GPS positioning that has no feature yet.
 - a C11 compiler (gcc or clang) and a C++11 compiler (g++ or clang++);
 - [ctui](https://github.com/goabonga/ctui) >= 0.2.0, ncursesw, json-c and
   toml11, found with `pkg-config`;
-- Python 3 for the interface tests.
+- Python 3 for the daemon and interface tests.
+
+`gps-daemon` needs a C11 compiler and Linux only.
 
 ## Usage
 
@@ -26,6 +28,52 @@ gps --check-config
 `--ascii` keeps the interface to ASCII characters, for a font without the
 other ones; `--no-color` runs it without colours, as the `NO_COLOR`
 environment variable does.
+
+## The daemon
+
+`gps-daemon` finds a GPS receiver among the serial devices of the machine,
+reads the NMEA 0183 sentences it writes and serves what they say on a Unix
+socket: the position, the altitude, the speed and the course over the ground,
+the time, the quality of the fix, the satellites used and in view and the
+dilution of precision, as far as the receiver gives them. It does not need
+gpsd, and must not share a receiver with it.
+
+```bash
+gps-daemon [--socket PATH] [--device PATH] [--baud RATE] [--scan DIRECTORY]
+gps-daemon --help
+gps-daemon --version
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--socket PATH` | listen on `PATH` instead of `$GPS_GPD_SOCKET`, or of `/run/gps-gpd/gps-daemon.sock` when the variable is not set |
+| `--device PATH` | read the device `PATH` and no other, instead of looking for a receiver |
+| `--baud RATE` | listen at `RATE` bits per second only: 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800 or 921600 |
+| `--scan DIRECTORY` | look for the devices in `DIRECTORY` instead of `/dev` |
+
+Without `--device`, the daemon looks for the devices of the USB receivers,
+`ttyUSB*` and `ttyACM*`, in the order of their names. It opens each one read
+only and listens to it for two seconds at 9600, 4800, 38400, 115200, 57600
+then 19200 bits per second: the first device that writes a whole sentence
+with the right checksum is the receiver, and a device that writes none is
+left alone for 30 seconds. Listening sets the rate of the line of the device:
+when another serial device must not be touched, or when the receiver is on
+another kind of port (`/dev/ttyS0`, `/dev/ttyAMA0`, `/dev/rfcomm0`), name the
+receiver with `--device`.
+
+A receiver plugged in after the daemon started is found at once. One that is
+unplugged, or that writes no sentence for five seconds, is let go and looked
+for again; a named device is waited for in the same way. A receiver that has
+no fix yet is read all the same: the daemon then serves what it says, without
+a position.
+
+The daemon must be allowed to read the device: on Arch Linux the serial
+devices belong to the group `uucp`, on Debian and Ubuntu to `dialout`. It
+says on the standard error which device it reads, loses or cannot open.
+
+The socket is created with the permissions `0660` and removed when the daemon
+stops on `SIGINT` or `SIGTERM`. The daemon exits with 0 when stopped, 1 when
+it cannot listen on its socket and 2 for a bad command line.
 
 ## Keys
 
@@ -69,7 +117,10 @@ default value.
 ```bash
 make
 ./build/gps --version
+./build/gps-daemon --version
 ```
+
+`make` builds `gps` and `gps-daemon`.
 
 `make install` installs the binary under `$(PREFIX)/bin` (default
 `/usr/local`) and the manual page under `$(PREFIX)/share/man/man1`, honouring
@@ -87,6 +138,9 @@ make test
 The unit tests run with AddressSanitizer and UndefinedBehaviorSanitizer;
 pass `SANITIZE=` to disable them on platforms that reject them.
 The interface tests drive the program in a pseudo-terminal.
+The daemon tests need no receiver: they run `gps-daemon` on a scratch
+directory where pseudo-terminals stand for the serial devices, and write the
+sentences of a receiver on them.
 `make test` also stages `make install` and checks the manual page.
 
 ## Code quality
