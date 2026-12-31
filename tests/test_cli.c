@@ -106,6 +106,7 @@ static void test_help(void)
 	CHECK(r.status == 0);
 	CHECK(strncmp(r.out, "Usage: gps", 10) == 0);
 	CHECK(strstr(r.out, "--ascii") && strstr(r.out, "--no-color"));
+	CHECK(strstr(r.out, "--socket") && strstr(r.out, "--interval"));
 	CHECK(r.err[0] == '\0');
 }
 
@@ -162,6 +163,46 @@ static void test_check_config(void)
 	unsetenv("XDG_CONFIG_HOME");
 }
 
+static void test_daemon_options(void)
+{
+	const char *none[] = {"gps"};
+	const char *both[] = {"gps",	    "--socket", "/tmp/other.sock",
+			      "--interval", "0.5",	"--ascii"};
+	const char *command[] = {"gps", "--socket", "/tmp/other.sock",
+				 "--version"};
+	const char *bad[] = {"gps", "--interval", "never"};
+	const char *zero[] = {"gps", "--interval", "0"};
+	const char *missing[] = {"gps", "--socket"};
+	run r;
+
+	unsetenv("GPS_GPD_SOCKET");
+	r = cli(1, none);
+	CHECK(r.status == -1);
+	CHECK(strcmp(r.options.socket, "/run/gps-gpd/gps-daemon.sock") == 0);
+	CHECK(r.options.interval == 1);
+	setenv("GPS_GPD_SOCKET", "/tmp/env.sock", 1);
+	r = cli(1, none);
+	CHECK(strcmp(r.options.socket, "/tmp/env.sock") == 0);
+	/* The option wins over the environment. */
+	r = cli(6, both);
+	CHECK(r.status == -1);
+	CHECK(strcmp(r.options.socket, "/tmp/other.sock") == 0);
+	CHECK(r.options.interval == 0.5);
+	unsetenv("GPS_GPD_SOCKET");
+	unsetenv("CTUI_ASCII");
+	/* They go before a command as the other options do. */
+	r = cli(4, command);
+	CHECK(r.status == 0);
+	CHECK(strcmp(r.out, GPS_GPD_VERSION "\n") == 0);
+	r = cli(3, bad);
+	CHECK(r.status == 2);
+	CHECK(strncmp(r.err, "Usage: gps", 10) == 0);
+	r = cli(3, zero);
+	CHECK(r.status == 2);
+	r = cli(2, missing);
+	CHECK(r.status == 2);
+}
+
 static void test_invalid_arguments(void)
 {
 	const char *unknown[] = {"gps", "--unknown"};
@@ -184,6 +225,7 @@ int main(void)
 	test_help();
 	test_dump_config();
 	test_check_config();
+	test_daemon_options();
 	test_invalid_arguments();
 	if (failures) {
 		fprintf(stderr, "%d check(s) failed\n", failures);
