@@ -1,3 +1,15 @@
 # gps-gpd
 
 A terminal application for GPS positioning that has no feature yet.
+
+## Build
+
+```bash
+make
+./build/gps --version
+```
+
+`make install` installs the binary under `$(PREFIX)/bin` (default
+`/usr/local`), honouring `DESTDIR`.
+
+`make help` lists the targets and the build options.
