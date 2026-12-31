@@ -232,7 +232,7 @@ jobs:
           version=${TAG#v}
           name="gps-gpd-${version}-linux-x86_64"
           mkdir -p "dist/${name}"
-          cp build/gps LICENSE README.md "dist/${name}/"
+          cp build/gps doc/gps.1 LICENSE README.md "dist/${name}/"
           tar -C dist -czf "dist/${name}.tar.gz" "$name"
           rm -rf "dist/${name}"
           (cd dist && sha256sum "${name}.tar.gz" > "${name}.tar.gz.sha256")
