@@ -4,8 +4,8 @@
 [![Release](https://img.shields.io/github/v/release/goabonga/gps-gpd)](https://github.com/goabonga/gps-gpd/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Terminal display of the position a GPS receiver gives, read by a daemon that
-finds the receiver among the serial devices.
+Terminal display of the position a GPS receiver gives, on a world map and in
+figures, read by a daemon that finds the receiver among the serial devices.
 
 ## Requirements
 
@@ -33,6 +33,14 @@ kilometres per hour, the course in degrees and as a wind, the date and the
 time in UTC, the satellites used and in view and the dilution of precision.
 A receiver seldom gives all of it: what it does not give is not shown. `gps`
 asks the daemon again every second.
+
+A world map shows where the receiver is. It can be zoomed in and out, with
+the keys or the mouse wheel, and moved with the arrows. Zoomed in, it stays
+centred on the position as the receiver moves; moving the map stops
+following the position, until `f` follows it again. A click on the position
+tells its coordinates. The map is the coastline that comes with ctui: it
+needs no network, and stops at the scale of a country. A terminal too small
+for the map shows the figures alone.
 
 Without a position, `gps` says why: the daemon does not answer, there is no
 receiver, a device cannot be opened, a device is still listened to, or the
@@ -142,6 +150,11 @@ or cannot open.
 | `F1`, `?` | show the keyboard shortcuts |
 | `Esc` | close the keyboard shortcuts |
 | `q`, `Ctrl+Q` | quit |
+| `+`, `=` | zoom the map in |
+| `-`, `_` | zoom the map out |
+| `0` | show the whole world again |
+| `f` | follow the position, or stop following it |
+| `Left`, `Right`, `Up`, `Down` | move the map west, east, north, south |
 
 The keys can be changed in the [configuration](#configuration).
 
@@ -157,8 +170,9 @@ gps --dump-config > ~/.config/gps-gpd/config.toml   # start from the defaults
 gps --check-config                                  # validate the file
 ```
 
-`[keybindings]` binds each action (`help`, `quit`) to a shortcut or to a list
-of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
+`[keybindings]` binds each action (`help`, `quit`, `zoom_in`, `zoom_out`,
+`zoom_reset`, `follow`, `pan_left`, `pan_right`, `pan_up`, `pan_down`) to a
+shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
 action, except `quit`; a key cannot be bound to two actions.
