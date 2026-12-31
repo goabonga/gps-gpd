@@ -122,13 +122,16 @@ lint: ## Analyse the sources with clang-tidy.
 	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude $(CPPFLAGS)
 	clang-tidy --quiet $(filter %.cpp,$(SOURCES)) -- -std=c++11 -Iinclude $(CPPFLAGS)
 
-install: all ## Install gps and its manual page under PREFIX, honouring DESTDIR.
+install: all ## Install the programs and the manual pages under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/gps $(DESTDIR)$(PREFIX)/bin/gps
+	install -Dm755 $(BUILD)/gps-daemon $(DESTDIR)$(PREFIX)/bin/gps-daemon
 	install -Dm644 doc/gps.1 $(DESTDIR)$(PREFIX)/share/man/man1/gps.1
+	install -Dm644 doc/gps-daemon.8 $(DESTDIR)$(PREFIX)/share/man/man8/gps-daemon.8
 
 uninstall: ## Remove the files installed under PREFIX.
-	rm -f $(DESTDIR)$(PREFIX)/bin/gps
+	rm -f $(DESTDIR)$(PREFIX)/bin/gps $(DESTDIR)$(PREFIX)/bin/gps-daemon
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man1/gps.1
+	rm -f $(DESTDIR)$(PREFIX)/share/man/man8/gps-daemon.8
 
 clean: ## Remove build artifacts.
 	rm -rf $(BUILD)
