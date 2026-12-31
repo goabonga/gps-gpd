@@ -1,0 +1,104 @@
+.\" -*- coding: utf-8 -*-
+.\" SPDX-License-Identifier: MIT
+.\" Copyright (c) 2026 Chris <goabonga@pm.me>
+.TH GPS\-DAEMON 8 "2026-12-31" "gps-gpd" "System Administration"
+.SH "NAME"
+gps\-daemon \- find a GPS receiver and serve its fix
+.SH "SYNOPSIS"
+.B gps\-daemon
+[\fB\-\-socket\fR \fIPATH\fR]
+[\fB\-\-device\fR \fIPATH\fR]
+[\fB\-\-baud\fR \fIRATE\fR]
+[\fB\-\-scan\fR \fIDIRECTORY\fR]
+.br
+.B gps\-daemon \-\-help
+.br
+.B gps\-daemon \-\-version
+.SH "DESCRIPTION"
+.B gps\-daemon
+finds a GPS receiver among the serial devices of the machine, reads the
+NMEA 0183 sentences it writes and serves what they say to
+.BR gps (1)
+on a Unix socket: the position, the altitude, the speed and the course
+over the ground, the time, the quality of the fix, the satellites used and
+in view and the dilution of precision, as far as the receiver gives them.
+It reads the sentences GGA, RMC, GSA, GSV, VTG and GLL of any satellite
+system. It does not need gpsd, and must not share a receiver with it.
+.PP
+Without \fB\-\-device\fR, the daemon looks for the devices of the USB
+receivers, \fBttyUSB*\fR and \fBttyACM*\fR, in the order of their names.
+It opens each one read only and listens to it for two seconds at 9600,
+4800, 38400, 115200, 57600 then 19200 bits per second: the first device
+that writes a whole sentence with the right checksum is the receiver, and
+a device that writes none is left alone for 30 seconds. Listening sets the
+rate of the line of the device: when another serial device must not be
+touched, or when the receiver is on another kind of port, name the
+receiver with \fB\-\-device\fR.
+.PP
+A receiver plugged in after the daemon started is found at once. One that
+is unplugged, or that writes no sentence for five seconds, is let go and
+looked for again; a named device is waited for in the same way. A receiver
+that has no fix yet is read all the same: the daemon then serves what it
+says, without a position.
+.PP
+The daemon must be allowed to read the device: on Arch Linux the serial
+devices belong to the group \fBuucp\fR, on Debian and Ubuntu to
+\fBdialout\fR. It says on the standard error which device it reads, loses
+or cannot open.
+.SH "OPTIONS"
+.TP
+\fB\-\-socket\fR \fIPATH\fR
+Listen on \fIPATH\fR instead of the socket of the environment or of the
+default one. The socket is created with the permissions 0660 and removed
+when the daemon stops.
+.TP
+\fB\-\-device\fR \fIPATH\fR
+Read the device \fIPATH\fR and no other, instead of looking for a
+receiver.
+.TP
+\fB\-\-baud\fR \fIRATE\fR
+Listen at \fIRATE\fR bits per second only: 4800, 9600, 19200, 38400,
+57600, 115200, 230400, 460800 or 921600.
+.TP
+\fB\-\-scan\fR \fIDIRECTORY\fR
+Look for the devices in \fIDIRECTORY\fR instead of \fB/dev\fR.
+.TP
+.BR \-h ", " \-\-help
+Print the usage and exit.
+.TP
+.B \-\-version
+Print the version and exit.
+.SH "SIGNALS"
+.TP
+.BR SIGINT ", " SIGTERM
+Stop: the device is closed and the socket removed.
+.SH "EXIT STATUS"
+.TP
+.B 0
+The daemon was stopped by a signal, or printed its usage or its version.
+.TP
+.B 1
+The daemon cannot listen on its socket.
+.TP
+.B 2
+Invalid command line; the usage is printed on the standard error.
+.SH "ENVIRONMENT"
+.TP
+.B GPS_GPD_SOCKET
+The socket to listen on when \fB\-\-socket\fR is not given.
+.SH "FILES"
+.TP
+.B /run/gps\-gpd/gps\-daemon.sock
+The socket, when neither \fB\-\-socket\fR nor \fBGPS_GPD_SOCKET\fR names
+another.
+.TP
+.BR /dev/ttyUSB* ", " /dev/ttyACM*
+The devices a receiver is looked for among.
+.SH "SEE ALSO"
+.BR gps (1)
+.SH "BUGS"
+Report bugs at
+.UR https://github.com/goabonga/gps-gpd/issues
+.UE .
+.SH "AUTHOR"
+Chris <goabonga@pm.me>
