@@ -16,12 +16,16 @@ A terminal application for GPS positioning that has no feature yet.
 ## Usage
 
 ```bash
-gps
+gps [--ascii] [--no-color]
 gps --help
 gps --version
 gps --dump-config
 gps --check-config
 ```
+
+`--ascii` keeps the interface to ASCII characters, for a font without the
+other ones; `--no-color` runs it without colours, as the `NO_COLOR`
+environment variable does.
 
 ## Keys
 
