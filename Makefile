@@ -43,8 +43,9 @@ format-check: ## Check the formatting without modifying files.
 lint: ## Analyse the sources with clang-tidy.
 	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude
 
-install: all ## Install gps under PREFIX, honouring DESTDIR.
+install: all ## Install gps and its manual page under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/gps $(DESTDIR)$(PREFIX)/bin/gps
+	install -Dm644 doc/gps.1 $(DESTDIR)$(PREFIX)/share/man/man1/gps.1
 
 clean: ## Remove build artifacts.
 	rm -rf $(BUILD)
