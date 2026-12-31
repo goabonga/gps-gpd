@@ -39,8 +39,9 @@ uv tool run multicz validate --strict
 
 ## Documentation
 
-A change users can see is described in `README.md` and in the manual page
-`doc/gps.1`, each in a `docs` commit after the code and its tests.
+A change users can see is described in `README.md` and in the manual pages,
+`doc/gps.1` for `gps` and `doc/gps-daemon.8` for `gps-daemon`, each in a
+`docs` commit after the code and its tests.
 
 ## Commit messages
 
