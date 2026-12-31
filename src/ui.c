@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 /* Copyright (c) 2026 Chris <goabonga@pm.me> */
 
+#include "client.h"
 #include "config.h"
+#include "fixpage.h"
 #include "gps-gpd.h"
 #include "help.h"
 
@@ -10,13 +12,62 @@
 #include <ctui/text.h>
 #include <ctui/theme.h>
 #include <curses.h>
+#include <errno.h>
 #include <locale.h>
+#include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
+#include <time.h>
 #include <unistd.h>
+
+/* How long getch() waits before the loop looks at the clock again. */
+#define TICK_MS 100
 
 #define BRAND_UNICODE "\xef\x81\x9b" /* crosshairs (Nerd Fonts) */
 #define BRAND_ASCII "(+)"
+
+static volatile sig_atomic_t quit;
+
+static void on_signal(int number)
+{
+	(void)number;
+	quit = 1;
+}
+
+static double now_seconds(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+}
+
+typedef struct app {
+	const gps_gpd_config *config;
+	const gps_gpd_options *options;
+	gps_gpd_help help;
+	/* What the daemon last said. */
+	struct gps_gpd_snapshot snapshot;
+	bool have_snapshot;
+	/* 0, or the errno value of the last request the daemon did not
+	 * answer; when it was sent, on the monotonic clock. */
+	int error;
+	double fetched;
+} app;
+
+/* Asks the daemon for a snapshot; on failure the last one stays shown. */
+static void fetch(app *a)
+{
+	struct gps_gpd_snapshot snapshot;
+
+	a->fetched = now_seconds();
+	a->error = gps_gpd_client_fetch(a->options->socket, &snapshot);
+	if (a->error)
+		return;
+	a->snapshot = snapshot;
+	a->have_snapshot = true;
+}
 
 /* The brand on green and its divider into the bar. */
 static void draw_brand(const char *icon)
@@ -32,63 +83,123 @@ static void draw_brand(const char *icon)
 				 ctui_tone_background(CTUI_TONE_BAR)));
 }
 
-static void draw(const gps_gpd_config *config, const gps_gpd_help *help)
+/* The rows between the bars. */
+static int body_rows(void)
+{
+	return LINES > 2 ? LINES - 2 : 0;
+}
+
+/* Why the daemon is not asked anything, and what to do about it. */
+static void draw_no_daemon(const app *a)
+{
+	char line[4200];
+
+	snprintf(line, sizeof(line), "gps-daemon does not answer on %s: %s.",
+		 a->options->socket, strerror(a->error));
+	ctui_put(2, 2, COLS - 4, line, ctui_attr(CTUI_PAIR_ERROR, false));
+	if (body_rows() < 3)
+		return;
+	if (a->error == EACCES)
+		ctui_put(3, 2, COLS - 4,
+			 "The socket is for the members of the group gps-gpd.",
+			 ctui_attr(CTUI_PAIR_MUTED, false));
+	else if (a->error == ENOENT || a->error == ECONNREFUSED)
+		ctui_put(3, 2, COLS - 4,
+			 "Is it running? Start it with: systemctl start "
+			 "gps-daemon.service",
+			 ctui_attr(CTUI_PAIR_MUTED, false));
+}
+
+static void draw_body(const app *a)
+{
+	if (body_rows() < 2)
+		return;
+	if (!a->have_snapshot) {
+		if (a->error)
+			draw_no_daemon(a);
+		return;
+	}
+	gps_gpd_fixpage_draw(&a->snapshot, 2, 2, body_rows() - 1, COLS - 4);
+}
+
+static void draw(const app *a)
 {
 	bool unicode = ctui_theme_unicode();
 	/* The trailing space keeps the cell of the divider. */
 	ctui_tabbar bar = {.brand =
 			       unicode ? BRAND_UNICODE " " : BRAND_ASCII " "};
-	const ctui_segment left[] = {{"gps-gpd", CTUI_TONE_DARK, true}};
+	char state[160];
+	ctui_segment left[2] = {{"gps-gpd", CTUI_TONE_DARK, true}};
+	size_t count = 1;
 	const ctui_segment right[] = {{GPS_GPD_VERSION, CTUI_TONE_DARK, false}};
 
-	ctui_style_begin(&config->style);
+	if (a->error && a->have_snapshot) {
+		/* The body shows what the daemon last said. */
+		snprintf(state, sizeof(state), "gps-daemon: %s",
+			 strerror(a->error));
+		left[count++] = (ctui_segment){state, CTUI_TONE_BAD, false};
+	} else if (a->have_snapshot) {
+		left[count++] = (ctui_segment){
+		    gps_gpd_fixpage_state(&a->snapshot), CTUI_TONE_IDLE, false};
+	}
+	ctui_style_begin(&a->config->style);
 	erase();
 	if (LINES > 0) {
 		ctui_tabbar_draw(0, &bar);
 		draw_brand(unicode ? BRAND_UNICODE : BRAND_ASCII);
 	}
+	draw_body(a);
 	if (LINES > 1)
-		ctui_statusbar_draw(LINES - 1, left, 1, right, 1);
-	gps_gpd_help_draw(help);
+		ctui_statusbar_draw(LINES - 1, left, count, right, 1);
+	gps_gpd_help_draw(&a->help);
 	ctui_style_end();
 	refresh();
 }
 
-static void mouse(gps_gpd_help *help)
+static void mouse(app *a)
 {
 	MEVENT event;
 
 	/* One KEY_MOUSE can stand for several queued events. */
 	while (getmouse(&event) == OK)
-		gps_gpd_help_mouse(help, event.y, event.x, event.bstate, LINES,
-				   COLS);
+		gps_gpd_help_mouse(&a->help, event.y, event.x, event.bstate,
+				   LINES, COLS);
 }
 
-static int loop(const gps_gpd_config *config)
+static void key(app *a, int key)
 {
-	gps_gpd_help help = {0};
+	gps_gpd_action action = gps_gpd_config_action(a->config, key);
 
-	for (;;) {
-		draw(config, &help);
-		int key = getch();
-		if (key == ERR)
-			return 1;
-		if (key == KEY_RESIZE)
+	if (a->help.open)
+		gps_gpd_help_key(&a->help, key, LINES, COLS);
+	else if (action == GPS_GPD_ACT_HELP)
+		gps_gpd_help_open(&a->help);
+	else if (action == GPS_GPD_ACT_QUIT)
+		quit = 1;
+}
+
+static void loop(app *a)
+{
+	timeout(TICK_MS);
+	fetch(a);
+	while (!quit) {
+		if (now_seconds() - a->fetched >= a->options->interval)
+			fetch(a);
+		draw(a);
+		int pressed = getch();
+		if (pressed == KEY_RESIZE)
 			clearok(stdscr, true);
-		else if (key == KEY_MOUSE)
-			mouse(&help);
-		else if (help.open)
-			gps_gpd_help_key(&help, key, LINES, COLS);
-		else if (gps_gpd_config_action(config, key) == GPS_GPD_ACT_HELP)
-			gps_gpd_help_open(&help);
-		else if (gps_gpd_config_action(config, key) == GPS_GPD_ACT_QUIT)
-			return 0;
+		else if (pressed == KEY_MOUSE)
+			mouse(a);
+		else if (pressed != ERR)
+			key(a, pressed);
 	}
 }
 
-int gps_gpd_run(void)
+int gps_gpd_run(const gps_gpd_options *options)
 {
 	static gps_gpd_config config;
+	static app a;
 	char error[512];
 
 	if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) {
@@ -100,6 +211,9 @@ int gps_gpd_run(void)
 		return 1;
 	}
 	setlocale(LC_ALL, "");
+	signal(SIGINT, on_signal);
+	signal(SIGTERM, on_signal);
+	signal(SIGHUP, on_signal);
 	SCREEN *screen = newterm(NULL, stdout, stdin);
 	if (!screen) {
 		fputs("gps: cannot initialise the terminal\n", stderr);
@@ -107,7 +221,6 @@ int gps_gpd_run(void)
 	}
 	bool ready =
 	    raw() != ERR && noecho() != ERR && keypad(stdscr, true) != ERR;
-	int status = 1;
 	if (ready) {
 		curs_set(0);
 		set_escdelay(25);
@@ -115,12 +228,14 @@ int gps_gpd_run(void)
 		mousemask(ALL_MOUSE_EVENTS, NULL);
 		gps_gpd_config_apply(&config);
 		gps_gpd_help_bind(&config);
-		status = loop(&config);
+		a.config = &config;
+		a.options = options;
+		loop(&a);
 		gps_gpd_help_bind(NULL);
 	}
 	endwin();
 	delscreen(screen);
 	if (!ready)
 		fputs("gps: cannot configure the terminal\n", stderr);
-	return status;
+	return ready ? 0 : 1;
 }

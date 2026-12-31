@@ -3,12 +3,15 @@
 
 #include "config.h"
 #include "gps-gpd.h"
+#include "options.h"
+#include "socket.h"
 
 #include <stdlib.h>
 #include <string.h>
 
 static const char usage[] =
-    "Usage: gps [--ascii] [--no-color]\n"
+    "Usage: gps [--socket PATH] [--interval SECONDS] [--ascii] "
+    "[--no-color]\n"
     "       gps --help | --version | --dump-config | --check-config\n";
 
 static int check_config(FILE *out, FILE *err)
@@ -25,16 +28,25 @@ static int check_config(FILE *out, FILE *err)
 	return 0;
 }
 
-int gps_gpd_cli(int argc, char **argv, FILE *out, FILE *err)
+int gps_gpd_cli(int argc, char **argv, FILE *out, FILE *err,
+		gps_gpd_options *options)
 {
 	int i = 1;
 
+	options->socket = gps_gpd_socket_default();
+	options->interval = 1;
 	/* ctui reads these two variables when the interface starts. */
 	for (; i < argc; i++) {
 		if (strcmp(argv[i], "--ascii") == 0)
 			setenv("CTUI_ASCII", "1", 1);
 		else if (strcmp(argv[i], "--no-color") == 0)
 			setenv("NO_COLOR", "1", 1);
+		else if (strcmp(argv[i], "--socket") == 0 && i + 1 < argc)
+			options->socket = argv[++i];
+		else if (strcmp(argv[i], "--interval") == 0 && i + 1 < argc &&
+			 gps_gpd_parse_interval(argv[i + 1],
+						&options->interval))
+			i++;
 		else
 			break;
 	}
@@ -47,10 +59,13 @@ int gps_gpd_cli(int argc, char **argv, FILE *out, FILE *err)
 	if (i == argc - 1 &&
 	    (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0)) {
 		fputs(usage, out);
-		fputs("\nA terminal application for GPS positioning that has "
-		      "no feature yet.\n\n"
-		      "  --ascii     draw with ASCII characters only\n"
-		      "  --no-color  do not use colours (as NO_COLOR does)\n\n"
+		fputs("\nShows the position a GPS receiver gives, which "
+		      "gps-daemon reads.\n\n"
+		      "  --socket PATH       ask the daemon listening on PATH\n"
+		      "  --interval SECONDS  ask it every SECONDS (1)\n"
+		      "  --ascii             draw with ASCII characters only\n"
+		      "  --no-color          do not use colours (as NO_COLOR "
+		      "does)\n\n"
 		      "Defaults: F1 or ? shows the shortcuts; q or Ctrl+Q "
 		      "quits.\n",
 		      out);
