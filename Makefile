@@ -78,6 +78,7 @@ test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wi
 	$(BUILD)/test_mappage
 	$(PYTHON) tests/test_daemon.py $(BUILD)/gps-daemon
 	$(PYTHON) tests/test_ui.py $(BUILD)/gps
+	$(BUILD)/gps --dump-config | cmp - examples/config.toml
 	sh tests/test-install.sh
 
 $(BUILD)/test_cli: tests/test_cli.c src/cli.c src/options.c src/socket.c $(TEST_DEPS) $(HEADERS) | $(BUILD)
