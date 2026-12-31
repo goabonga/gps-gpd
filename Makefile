@@ -29,7 +29,7 @@ BUILD   := build
 
 LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 	$(BUILD)/toml_bridge.o
-LIB_OBJ += $(BUILD)/fixpage.o $(BUILD)/options.o
+LIB_OBJ += $(BUILD)/fixpage.o $(BUILD)/options.o $(BUILD)/mappage.o
 # The modules gps and gps-daemon share.
 CORE_OBJ := $(BUILD)/wire.o $(BUILD)/snapshot.o $(BUILD)/socket.o \
 	$(BUILD)/client.o

@@ -7,9 +7,10 @@
 
 static const gps_gpd_config *bound;
 static gps_gpd_config defaults;
-static ctui_help_entry general[3];
+static ctui_help_entry general[3], map[8];
 static const ctui_help_group groups[] = {
     {"General", general, COUNT(general)},
+    {"Map", map, COUNT(map)},
 };
 
 /* The bound configuration, or the defaults. */
@@ -36,6 +37,22 @@ void gps_gpd_help_open(gps_gpd_help *help)
 	general[1] = (ctui_help_entry){"Esc", "Close the shortcuts"};
 	general[2] =
 	    (ctui_help_entry){c->bindings[GPS_GPD_ACT_QUIT].label, "Quit"};
+	map[0] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_ZOOM_IN].label,
+				   "Zoom the map in"};
+	map[1] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_ZOOM_OUT].label,
+				   "Zoom the map out"};
+	map[2] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_ZOOM_RESET].label,
+				   "Show the whole world again"};
+	map[3] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_FOLLOW].label,
+				   "Follow the position or not"};
+	map[4] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_LEFT].label,
+				   "Move the map west"};
+	map[5] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_RIGHT].label,
+				   "Move the map east"};
+	map[6] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_UP].label,
+				   "Move the map north"};
+	map[7] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_DOWN].label,
+				   "Move the map south"};
 	ctui_helpview_init(&help->view, groups, COUNT(groups));
 	help->view.title = "Keyboard shortcuts";
 	help->open = true;
