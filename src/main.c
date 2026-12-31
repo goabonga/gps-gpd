@@ -7,5 +7,7 @@
 
 int main(int argc, char **argv)
 {
-	return gps_gpd_cli(argc, argv, stdout, stderr);
+	int status = gps_gpd_cli(argc, argv, stdout, stderr);
+
+	return status < 0 ? gps_gpd_run() : status;
 }
