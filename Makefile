@@ -30,7 +30,7 @@ BUILD   := build
 LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 	$(BUILD)/toml_bridge.o
 # The modules gps and gps-daemon share.
-CORE_OBJ := $(BUILD)/wire.o
+CORE_OBJ := $(BUILD)/wire.o $(BUILD)/snapshot.o
 # The modules of gps-daemon alone.
 DAEMON_OBJ := $(BUILD)/nmea.o
 LIB_OBJ += $(CORE_OBJ)
