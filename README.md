@@ -75,6 +75,45 @@ The socket is created with the permissions `0660` and removed when the daemon
 stops on `SIGINT` or `SIGTERM`. The daemon exits with 0 when stopped, 1 when
 it cannot listen on its socket and 2 for a bad command line.
 
+### The service
+
+`make install` also installs `gps-daemon.service` and the system user
+`gps-gpd` it runs as, without any privilege but the group of the serial
+devices, `uucp`. Create the user, then start the daemon now and at every
+boot:
+
+```bash
+sudo systemd-sysusers
+sudo systemctl enable --now gps-daemon.service
+```
+
+The socket belongs to the group `gps-gpd`: add the users who run `gps` to it,
+then log in again.
+
+```bash
+sudo usermod -aG gps-gpd "$USER"
+```
+
+To name the receiver or its rate, change the command of the service with a
+drop-in, `sudo systemctl edit gps-daemon.service`:
+
+```ini
+[Service]
+ExecStart=
+ExecStart=/usr/bin/gps-daemon --socket /run/gps-gpd/gps-daemon.sock --device /dev/ttyUSB0 --baud 4800
+```
+
+Where the serial devices belong to another group than `uucp`, give it to the
+service in the same way:
+
+```ini
+[Service]
+SupplementaryGroups=dialout
+```
+
+`journalctl -u gps-daemon.service` shows which device the daemon reads, loses
+or cannot open.
+
 ## Keys
 
 | Default keys | Action |
@@ -122,9 +161,11 @@ make
 
 `make` builds `gps` and `gps-daemon`.
 
-`make install` installs the binary under `$(PREFIX)/bin` (default
-`/usr/local`) and the manual page under `$(PREFIX)/share/man/man1`, honouring
-`DESTDIR`; `man ./doc/gps.1` reads it from the sources.
+`make install` installs the programs under `$(PREFIX)/bin` (default
+`/usr/local`), the service under `$(PREFIX)/lib/systemd/system`, the system
+user under `$(PREFIX)/lib/sysusers.d` and the manual pages under
+`$(PREFIX)/share/man`, honouring `DESTDIR`; `man ./doc/gps.1` and
+`man ./doc/gps-daemon.8` read them from the sources.
 `make uninstall` removes the files `make install` put there.
 
 `make help` lists the targets and the build options.
@@ -141,7 +182,7 @@ The interface tests drive the program in a pseudo-terminal.
 The daemon tests need no receiver: they run `gps-daemon` on a scratch
 directory where pseudo-terminals stand for the serial devices, and write the
 sentences of a receiver on them.
-`make test` also stages `make install` and checks the manual page.
+`make test` also stages `make install` and checks what it ships.
 
 ## Code quality
 
