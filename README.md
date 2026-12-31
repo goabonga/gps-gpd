@@ -183,7 +183,8 @@ action, except `quit`; a key cannot be bound to two actions.
 xterm-256 index (`-1` is the terminal default), a colour name (`red`,
 `bright_blue`, `default`) or `#RRGGBB`.
 
-[examples/config.toml](examples/config.toml) lists every setting with its
+[examples/config.toml](examples/config.toml), installed as
+`$(PREFIX)/share/doc/gps-gpd/config.toml`, lists every setting with its
 default value.
 
 ## Build
@@ -198,8 +199,10 @@ make
 
 `make install` installs the programs under `$(PREFIX)/bin` (default
 `/usr/local`), the service under `$(PREFIX)/lib/systemd/system`, the system
-user under `$(PREFIX)/lib/sysusers.d` and the manual pages under
-`$(PREFIX)/share/man`, honouring `DESTDIR`; `man ./doc/gps.1` and
+user under `$(PREFIX)/lib/sysusers.d`, the manual pages under
+`$(PREFIX)/share/man`, the example configuration under
+`$(PREFIX)/share/doc/gps-gpd` and the licence under
+`$(PREFIX)/share/licenses/gps-gpd`, honouring `DESTDIR`; `man ./doc/gps.1` and
 `man ./doc/gps-daemon.8` read them from the sources.
 `make uninstall` removes the files `make install` put there.
 
