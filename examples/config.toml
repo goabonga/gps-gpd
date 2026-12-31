@@ -2,6 +2,14 @@
 [keybindings]
 help = ["F1", "?"]
 quit = ["q", "Ctrl+Q"]
+zoom_in = ["+", "="]
+zoom_out = ["-", "_"]
+zoom_reset = ["0"]
+follow = ["f"]
+pan_left = ["Left"]
+pan_right = ["Right"]
+pan_up = ["Up"]
+pan_down = ["Down"]
 
 # xterm-256 indexes (-1 = terminal default), names or #RRGGBB strings
 [theme]
