@@ -4,7 +4,8 @@
 [![Release](https://img.shields.io/github/v/release/goabonga/gps-gpd)](https://github.com/goabonga/gps-gpd/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A terminal application for GPS positioning that has no feature yet.
+Terminal display of the position a GPS receiver gives, read by a daemon that
+finds the receiver among the serial devices.
 
 ## Requirements
 
@@ -18,16 +19,36 @@ A terminal application for GPS positioning that has no feature yet.
 ## Usage
 
 ```bash
-gps [--ascii] [--no-color]
+gps [--socket PATH] [--interval SECONDS] [--ascii] [--no-color]
 gps --help
 gps --version
 gps --dump-config
 gps --check-config
 ```
 
-`--ascii` keeps the interface to ASCII characters, for a font without the
-other ones; `--no-color` runs it without colours, as the `NO_COLOR`
-environment variable does.
+`gps` shows what the receiver read by `gps-daemon` gives: the device and the
+rate of its line, the fix (in two or three dimensions, and its quality), the
+latitude and the longitude in degrees, the altitude in metres, the speed in
+kilometres per hour, the course in degrees and as a wind, the date and the
+time in UTC, the satellites used and in view and the dilution of precision.
+A receiver seldom gives all of it: what it does not give is not shown. `gps`
+asks the daemon again every second.
+
+Without a position, `gps` says why: the daemon does not answer, there is no
+receiver, a device cannot be opened, a device is still listened to, or the
+receiver has no fix yet. It keeps asking, so that a receiver plugged in later
+or a daemon started later shows up by itself; when a running daemon stops
+answering, what it last said stays shown.
+
+| Option | Meaning |
+| --- | --- |
+| `--socket PATH` | ask the daemon listening on `PATH` instead of `$GPS_GPD_SOCKET`, or `/run/gps-gpd/gps-daemon.sock` when it is unset |
+| `--interval SECONDS` | ask the daemon every `SECONDS`, from 0.1 to 3600 (1 by default) |
+| `--ascii` | keep the interface to ASCII characters, for a font without the other ones |
+| `--no-color` | run the interface without colours, as the `NO_COLOR` environment variable does |
+
+These options go before `--help`, `--version`, `--dump-config` and
+`--check-config`.
 
 ## The daemon
 
@@ -178,10 +199,10 @@ make test
 
 The unit tests run with AddressSanitizer and UndefinedBehaviorSanitizer;
 pass `SANITIZE=` to disable them on platforms that reject them.
-The interface tests drive the program in a pseudo-terminal.
 The daemon tests need no receiver: they run `gps-daemon` on a scratch
 directory where pseudo-terminals stand for the serial devices, and write the
-sentences of a receiver on them.
+sentences of a receiver on them. The interface tests drive `gps` in a
+pseudo-terminal against a daemon run that way.
 `make test` also stages `make install` and checks what it ships.
 
 ## Code quality
