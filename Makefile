@@ -33,7 +33,8 @@ LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 CORE_OBJ := $(BUILD)/wire.o $(BUILD)/snapshot.o $(BUILD)/socket.o \
 	$(BUILD)/client.o
 # The modules of gps-daemon alone.
-DAEMON_OBJ := $(BUILD)/nmea.o $(BUILD)/server.o $(BUILD)/daemon.o
+DAEMON_OBJ := $(BUILD)/nmea.o $(BUILD)/server.o $(BUILD)/daemon.o \
+	$(BUILD)/receiver.o
 LIB_OBJ += $(CORE_OBJ)
 # What the unit tests link besides their own sources.
 TEST_DEPS := src/config.c $(BUILD)/toml_bridge.o
