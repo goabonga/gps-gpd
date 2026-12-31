@@ -23,6 +23,7 @@ static int failures;
 typedef struct run {
 	int status;
 	char out[4096], err[4096];
+	gps_gpd_options options;
 } run;
 
 static void slurp(FILE *f, char *buf, size_t cap)
@@ -48,7 +49,7 @@ static run cli(int argc, const char *const *args)
 	for (int i = 0; i < argc; i++)
 		argv[i] = (char *)args[i];
 	argv[argc] = NULL;
-	r.status = gps_gpd_cli(argc, argv, out, err);
+	r.status = gps_gpd_cli(argc, argv, out, err, &r.options);
 	slurp(out, r.out, sizeof(r.out));
 	slurp(err, r.err, sizeof(r.err));
 	return r;

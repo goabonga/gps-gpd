@@ -29,6 +29,7 @@ BUILD   := build
 
 LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 	$(BUILD)/toml_bridge.o
+LIB_OBJ += $(BUILD)/fixpage.o $(BUILD)/options.o
 # The modules gps and gps-daemon share.
 CORE_OBJ := $(BUILD)/wire.o $(BUILD)/snapshot.o $(BUILD)/socket.o \
 	$(BUILD)/client.o
@@ -76,9 +77,9 @@ test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wi
 	$(PYTHON) tests/test_ui.py $(BUILD)/gps
 	sh tests/test-install.sh
 
-$(BUILD)/test_cli: tests/test_cli.c src/cli.c $(TEST_DEPS) $(HEADERS) | $(BUILD)
+$(BUILD)/test_cli: tests/test_cli.c src/cli.c src/options.c src/socket.c $(TEST_DEPS) $(HEADERS) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
-		$(LDFLAGS) -o $@ tests/test_cli.c src/cli.c $(TEST_DEPS) $(LDLIBS) $(CXXLIBS)
+		$(LDFLAGS) -o $@ tests/test_cli.c src/cli.c src/options.c src/socket.c $(TEST_DEPS) $(LDLIBS) $(CXXLIBS)
 
 $(BUILD)/test_config: tests/test_config.c $(TEST_DEPS) $(HEADERS) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
