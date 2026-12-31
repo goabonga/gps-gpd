@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Chris <goabonga@pm.me>
+
+[Unit]
+Description=gps-gpd daemon: finds the GPS receiver and serves its fix for gps
+Documentation=man:gps-daemon(8) https://github.com/goabonga/gps-gpd
+
+[Service]
+Type=simple
+ExecStart=@BINDIR@/gps-daemon --socket /run/gps-gpd/gps-daemon.sock
+User=gps-gpd
+Group=gps-gpd
+# The account reads the serial devices as a member of their group (see
+# sysusers.d/gps-gpd.conf); the daemon has no capability at all.
+CapabilityBoundingSet=
+# The socket is created with the permissions 0660: the members of the group
+# gps-gpd may ask the daemon.
+RuntimeDirectory=gps-gpd
+RuntimeDirectoryMode=0750
+Restart=on-failure
+NoNewPrivileges=yes
+# No PrivateDevices nor DevicePolicy here: the receiver is a device of /dev,
+# plugged in at any time.
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -122,14 +122,19 @@ lint: ## Analyse the sources with clang-tidy.
 	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude $(CPPFLAGS)
 	clang-tidy --quiet $(filter %.cpp,$(SOURCES)) -- -std=c++11 -Iinclude $(CPPFLAGS)
 
-install: all ## Install the programs and the manual pages under PREFIX, honouring DESTDIR.
+install: all ## Install the programs, the service and the manual pages under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/gps $(DESTDIR)$(PREFIX)/bin/gps
 	install -Dm755 $(BUILD)/gps-daemon $(DESTDIR)$(PREFIX)/bin/gps-daemon
+	sed -e 's|@BINDIR@|$(PREFIX)/bin|' systemd/gps-daemon.service.in > $(BUILD)/gps-daemon.service
+	install -Dm644 $(BUILD)/gps-daemon.service $(DESTDIR)$(PREFIX)/lib/systemd/system/gps-daemon.service
+	install -Dm644 sysusers/gps-gpd.conf $(DESTDIR)$(PREFIX)/lib/sysusers.d/gps-gpd.conf
 	install -Dm644 doc/gps.1 $(DESTDIR)$(PREFIX)/share/man/man1/gps.1
 	install -Dm644 doc/gps-daemon.8 $(DESTDIR)$(PREFIX)/share/man/man8/gps-daemon.8
 
 uninstall: ## Remove the files installed under PREFIX.
 	rm -f $(DESTDIR)$(PREFIX)/bin/gps $(DESTDIR)$(PREFIX)/bin/gps-daemon
+	rm -f $(DESTDIR)$(PREFIX)/lib/systemd/system/gps-daemon.service
+	rm -f $(DESTDIR)$(PREFIX)/lib/sysusers.d/gps-gpd.conf
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man1/gps.1
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man8/gps-daemon.8
 
