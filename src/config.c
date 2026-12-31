@@ -23,6 +23,14 @@ typedef struct action_spec {
 static const action_spec actions[GPS_GPD_ACT_COUNT] = {
     [GPS_GPD_ACT_HELP] = {"help", {"F1", "?"}},
     [GPS_GPD_ACT_QUIT] = {"quit", {"q", "Ctrl+Q"}},
+    [GPS_GPD_ACT_ZOOM_IN] = {"zoom_in", {"+", "="}},
+    [GPS_GPD_ACT_ZOOM_OUT] = {"zoom_out", {"-", "_"}},
+    [GPS_GPD_ACT_ZOOM_RESET] = {"zoom_reset", {"0"}},
+    [GPS_GPD_ACT_FOLLOW] = {"follow", {"f"}},
+    [GPS_GPD_ACT_PAN_LEFT] = {"pan_left", {"Left"}},
+    [GPS_GPD_ACT_PAN_RIGHT] = {"pan_right", {"Right"}},
+    [GPS_GPD_ACT_PAN_UP] = {"pan_up", {"Up"}},
+    [GPS_GPD_ACT_PAN_DOWN] = {"pan_down", {"Down"}},
 };
 
 static int normalize(int key)

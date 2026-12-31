@@ -217,12 +217,14 @@ void gps_gpd_fixpage_draw(const struct gps_gpd_snapshot *s, int y, int x,
 
 	if (height < 1 || width < 1)
 		return;
-	if (gps_gpd_fixpage_status(s, status, sizeof(status), &failure)) {
-		ctui_put(y, x, width, status,
-			 ctui_attr(failure ? CTUI_PAIR_ERROR : CTUI_PAIR_MUTED,
-				   false));
-		row = 2;
-	}
+	if (gps_gpd_fixpage_status(s, status, sizeof(status), &failure))
+		/* On a few rows when the columns are few; a blank row
+		 * follows. */
+		row = 1 + ctui_wrapped(y, x, width, height < 3 ? height : 3,
+				       status,
+				       ctui_attr(failure ? CTUI_PAIR_ERROR
+							 : CTUI_PAIR_MUTED,
+						 false));
 	for (size_t i = 0; i < count && row < height; i++, row++) {
 		ctui_put(y + row, x, width, lines[i].label,
 			 ctui_attr(CTUI_PAIR_MUTED, false));
