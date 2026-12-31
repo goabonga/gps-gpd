@@ -62,7 +62,7 @@ $(BUILD):
 # Unit tests, built with the address and undefined behaviour sanitizers.
 # Non-PIE keeps the executable outside the ASan shadow range on hardened kernels.
 # Disable them with `make test SANITIZE=` where the platform rejects them.
-test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_nmea $(BUILD)/test_snapshot $(BUILD)/test_daemon $(BUILD)/test_client $(BUILD)/test_receiver $(BUILD)/gps ## Run the unit, interface and install tests.
+test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_nmea $(BUILD)/test_snapshot $(BUILD)/test_daemon $(BUILD)/test_client $(BUILD)/test_receiver $(BUILD)/gps $(BUILD)/gps-daemon ## Run the unit, daemon, interface and install tests.
 	$(BUILD)/test_cli
 	$(BUILD)/test_config
 	$(BUILD)/test_help
@@ -72,6 +72,7 @@ test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wi
 	$(BUILD)/test_daemon
 	$(BUILD)/test_client
 	$(BUILD)/test_receiver
+	$(PYTHON) tests/test_daemon.py $(BUILD)/gps-daemon
 	$(PYTHON) tests/test_ui.py $(BUILD)/gps
 	sh tests/test-install.sh
 
@@ -148,5 +149,5 @@ help: ## Show the targets and the build options.
 		'PKG_CONFIG' 'pkg-config executable (default: pkg-config).' \
 		'PREFIX' 'Installation prefix (default: /usr/local).' \
 		'DESTDIR' 'Installation staging directory.' \
-		'PYTHON' 'Python 3 executable of the interface tests (default: python3).' \
+		'PYTHON' 'Python 3 executable of the daemon and interface tests (default: python3).' \
 		'SANITIZE' 'Test sanitizers (default: address,undefined; empty disables them).'
