@@ -56,12 +56,13 @@ $(BUILD):
 # Unit tests, built with the address and undefined behaviour sanitizers.
 # Non-PIE keeps the executable outside the ASan shadow range on hardened kernels.
 # Disable them with `make test SANITIZE=` where the platform rejects them.
-test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_nmea $(BUILD)/gps ## Run the unit, interface and install tests.
+test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_nmea $(BUILD)/test_snapshot $(BUILD)/gps ## Run the unit, interface and install tests.
 	$(BUILD)/test_cli
 	$(BUILD)/test_config
 	$(BUILD)/test_help
 	$(BUILD)/test_wire
 	$(BUILD)/test_nmea
+	$(BUILD)/test_snapshot
 	$(PYTHON) tests/test_ui.py $(BUILD)/gps
 	sh tests/test-install.sh
 
@@ -84,6 +85,10 @@ $(BUILD)/test_wire: tests/test_wire.c src/wire.c $(HEADERS) $(wildcard tests/*.h
 $(BUILD)/test_nmea: tests/test_nmea.c src/nmea.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
 		$(LDFLAGS) -o $@ tests/test_nmea.c src/nmea.c -lm
+
+$(BUILD)/test_snapshot: tests/test_snapshot.c src/snapshot.c src/wire.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
+		$(LDFLAGS) -o $@ tests/test_snapshot.c src/snapshot.c src/wire.c -lm
 
 format: ## Format the sources with clang-format.
 	clang-format -i $(SOURCES)
