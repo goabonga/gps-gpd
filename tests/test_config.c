@@ -59,6 +59,17 @@ static void test_defaults(void)
 	CHECK(gps_gpd_config_action(&c, KEY_F(1)) == GPS_GPD_ACT_HELP);
 	CHECK(gps_gpd_config_action(&c, '?') == GPS_GPD_ACT_HELP);
 	CHECK(gps_gpd_config_action(&c, 'x') == GPS_GPD_ACT_COUNT);
+	CHECK(gps_gpd_config_action(&c, '+') == GPS_GPD_ACT_ZOOM_IN);
+	CHECK(gps_gpd_config_action(&c, '=') == GPS_GPD_ACT_ZOOM_IN);
+	CHECK(gps_gpd_config_action(&c, '-') == GPS_GPD_ACT_ZOOM_OUT);
+	CHECK(gps_gpd_config_action(&c, '_') == GPS_GPD_ACT_ZOOM_OUT);
+	CHECK(gps_gpd_config_action(&c, '0') == GPS_GPD_ACT_ZOOM_RESET);
+	CHECK(gps_gpd_config_action(&c, 'f') == GPS_GPD_ACT_FOLLOW);
+	CHECK(gps_gpd_config_action(&c, KEY_LEFT) == GPS_GPD_ACT_PAN_LEFT);
+	CHECK(gps_gpd_config_action(&c, KEY_RIGHT) == GPS_GPD_ACT_PAN_RIGHT);
+	CHECK(gps_gpd_config_action(&c, KEY_UP) == GPS_GPD_ACT_PAN_UP);
+	CHECK(gps_gpd_config_action(&c, KEY_DOWN) == GPS_GPD_ACT_PAN_DOWN);
+	CHECK(strcmp(c.bindings[GPS_GPD_ACT_PAN_LEFT].label, "Left") == 0);
 	CHECK(strcmp(c.bindings[GPS_GPD_ACT_HELP].label, "F1 / ?") == 0);
 	CHECK(strcmp(c.bindings[GPS_GPD_ACT_QUIT].label, "q / Ctrl+Q") == 0);
 	CHECK(c.foreground == -1 && c.background == -1);
