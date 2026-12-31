@@ -32,7 +32,7 @@ LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 # What the unit tests link besides their own sources.
 TEST_DEPS := src/config.c $(BUILD)/toml_bridge.o
 
-.PHONY: all help test format format-check lint clean install
+.PHONY: all help test format format-check lint clean install uninstall
 
 all: $(BUILD)/gps ## Build gps (default target).
 
@@ -83,6 +83,10 @@ lint: ## Analyse the sources with clang-tidy.
 install: all ## Install gps and its manual page under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/gps $(DESTDIR)$(PREFIX)/bin/gps
 	install -Dm644 doc/gps.1 $(DESTDIR)$(PREFIX)/share/man/man1/gps.1
+
+uninstall: ## Remove the files installed under PREFIX.
+	rm -f $(DESTDIR)$(PREFIX)/bin/gps
+	rm -f $(DESTDIR)$(PREFIX)/share/man/man1/gps.1
 
 clean: ## Remove build artifacts.
 	rm -rf $(BUILD)
