@@ -30,6 +30,14 @@ and in view and the dilution of precision. A receiver seldom gives all of
 it: what it does not give is not shown. The daemon is asked again every
 second.
 .PP
+A world map shows where the receiver is. It can be zoomed in and out, with
+the keys or the mouse wheel, and moved with the arrows. Zoomed in, it stays
+centred on the position as the receiver moves; moving the map stops
+following the position, until it is followed again. A click on the
+position tells its coordinates. The map is the coastline that comes with
+ctui: it needs no network, and stops at the scale of a country. A terminal
+too small for the map shows the figures alone.
+.PP
 Without a position,
 .B gps
 says why: the daemon does not answer, there is no receiver, a device
@@ -50,6 +58,21 @@ Close the keyboard shortcuts.
 .TP
 .BR q ", " Ctrl+Q
 Quit.
+.TP
+.BR + ", " =
+Zoom the map in.
+.TP
+.BR \- ", " _
+Zoom the map out.
+.TP
+.B 0
+Show the whole world again.
+.TP
+.B f
+Follow the position, or stop following it.
+.TP
+.BR Left ", " Right ", " Up ", " Down
+Move the map west, east, north, south, and stop following the position.
 .SH "OPTIONS"
 The first four options go before the other ones.
 .TP
@@ -91,8 +114,10 @@ gps \-\-check\-config
 .EE
 .TP
 \fB[keybindings]\fR
-Binds each action (\fBhelp\fR, \fBquit\fR) to a shortcut or to a list of up
-to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
+Binds each action (\fBhelp\fR, \fBquit\fR, \fBzoom_in\fR,
+\fBzoom_out\fR, \fBzoom_reset\fR, \fBfollow\fR, \fBpan_left\fR,
+\fBpan_right\fR, \fBpan_up\fR, \fBpan_down\fR) to a shortcut or to a
+list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
 \fBEnter\fR, \fBTab\fR, \fBSpace\fR, \fBBackspace\fR or \fBDelete\fR.
