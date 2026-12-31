@@ -68,6 +68,22 @@ Print the usage and exit.
 .TP
 .B \-\-version
 Print the version and exit.
+.SH "SERVICE"
+The installation provides \fBgps\-daemon.service\fR, which runs the daemon
+as the system user \fBgps\-gpd\fR, without any privilege but the group of
+the serial devices, \fBuucp\fR, on \fB/run/gps\-gpd/gps\-daemon.sock\fR.
+.PP
+.nf
+systemd\-sysusers
+systemctl enable \-\-now gps\-daemon.service
+.fi
+.PP
+The socket belongs to the group \fBgps\-gpd\fR: its members may run
+.BR gps (1).
+A drop\-in (\fBsystemctl edit gps\-daemon.service\fR) names the receiver or
+its rate with another \fBExecStart\fR, and gives the service the group of
+the serial devices with \fBSupplementaryGroups\fR where it is not
+\fBuucp\fR.
 .SH "SIGNALS"
 .TP
 .BR SIGINT ", " SIGTERM
@@ -94,8 +110,16 @@ another.
 .TP
 .BR /dev/ttyUSB* ", " /dev/ttyACM*
 The devices a receiver is looked for among.
+.TP
+.IB PREFIX /lib/systemd/system/gps\-daemon.service
+The service.
+.TP
+.IB PREFIX /lib/sysusers.d/gps\-gpd.conf
+The system user and group of the service.
 .SH "SEE ALSO"
-.BR gps (1)
+.BR gps (1),
+.BR systemd.service (5),
+.BR sysusers.d (5)
 .SH "BUGS"
 Report bugs at
 .UR https://github.com/goabonga/gps-gpd/issues
