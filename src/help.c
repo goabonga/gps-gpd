@@ -5,18 +5,37 @@
 
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
-static const ctui_help_entry general[] = {
-    {"F1 / ?", "Show the keyboard shortcuts"},
-    {"Esc", "Close the shortcuts"},
-    {"q / Ctrl+Q", "Quit"},
-};
-
+static const gps_gpd_config *bound;
+static gps_gpd_config defaults;
+static ctui_help_entry general[3];
 static const ctui_help_group groups[] = {
     {"General", general, COUNT(general)},
 };
 
+/* The bound configuration, or the defaults. */
+static const gps_gpd_config *config(void)
+{
+	if (bound)
+		return bound;
+	if (!defaults.bindings[GPS_GPD_ACT_QUIT].count)
+		gps_gpd_config_default(&defaults);
+	return &defaults;
+}
+
+void gps_gpd_help_bind(const gps_gpd_config *c)
+{
+	bound = c;
+}
+
 void gps_gpd_help_open(gps_gpd_help *help)
 {
+	const gps_gpd_config *c = config();
+
+	general[0] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_HELP].label,
+				       "Show the keyboard shortcuts"};
+	general[1] = (ctui_help_entry){"Esc", "Close the shortcuts"};
+	general[2] =
+	    (ctui_help_entry){c->bindings[GPS_GPD_ACT_QUIT].label, "Quit"};
 	ctui_helpview_init(&help->view, groups, COUNT(groups));
 	help->view.title = "Keyboard shortcuts";
 	help->open = true;
@@ -26,8 +45,9 @@ void gps_gpd_help_key(gps_gpd_help *help, int key, int lines, int cols)
 {
 	if (!help->open)
 		return;
-	if (key == KEY_F(1) || ctui_helpview_key(&help->view, key, lines,
-						 cols) != CTUI_DIALOG_OPEN)
+	if (gps_gpd_config_action(config(), key) == GPS_GPD_ACT_HELP ||
+	    ctui_helpview_key(&help->view, key, lines, cols) !=
+		CTUI_DIALOG_OPEN)
 		help->open = false;
 }
 

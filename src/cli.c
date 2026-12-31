@@ -1,11 +1,27 @@
 /* SPDX-License-Identifier: MIT */
 /* Copyright (c) 2026 Chris <goabonga@pm.me> */
 
+#include "config.h"
 #include "gps-gpd.h"
 
 #include <string.h>
 
-static const char usage[] = "Usage: gps [--help | --version]\n";
+static const char usage[] = "Usage: gps [--help | --version | "
+			    "--dump-config | --check-config]\n";
+
+static int check_config(FILE *out, FILE *err)
+{
+	gps_gpd_config config;
+	char error[512];
+
+	if (!gps_gpd_config_load(&config, error, sizeof(error))) {
+		fprintf(err, "gps: %s\n", error);
+		return 1;
+	}
+	fprintf(out, "Configuration valid: %s\n",
+		config.path[0] ? config.path : "defaults");
+	return 0;
+}
 
 int gps_gpd_cli(int argc, char **argv, FILE *out, FILE *err)
 {
@@ -19,11 +35,17 @@ int gps_gpd_cli(int argc, char **argv, FILE *out, FILE *err)
 	    (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0)) {
 		fputs(usage, out);
 		fputs("\nA terminal application for GPS positioning that has "
-		      "no feature yet.\nF1 or ? shows the shortcuts; q "
-		      "or Ctrl+Q quits.\n",
+		      "no feature yet.\nDefaults: F1 or ? shows the "
+		      "shortcuts; q or Ctrl+Q quits.\n",
 		      out);
 		return 0;
 	}
+	if (argc == 2 && strcmp(argv[1], "--dump-config") == 0) {
+		gps_gpd_config_dump(out);
+		return 0;
+	}
+	if (argc == 2 && strcmp(argv[1], "--check-config") == 0)
+		return check_config(out, err);
 	fputs(usage, err);
 	return 2;
 }
