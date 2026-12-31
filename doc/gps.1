@@ -3,9 +3,11 @@
 .\" Copyright (c) 2026 Chris <goabonga@pm.me>
 .TH GPS 1 "2026-12-31" "gps-gpd" "User Commands"
 .SH "NAME"
-gps \- a terminal application for GPS positioning that has no feature yet
+gps \- show the position a GPS receiver gives
 .SH "SYNOPSIS"
 .B gps
+[\fB\-\-socket\fR \fIPATH\fR]
+[\fB\-\-interval\fR \fISECONDS\fR]
 .RB [ \-\-ascii ]
 .RB [ \-\-no\-color ]
 .br
@@ -17,7 +19,25 @@ gps \- a terminal application for GPS positioning that has no feature yet
 .br
 .B gps \-\-check\-config
 .SH "DESCRIPTION"
-A terminal application for GPS positioning that has no feature yet.
+.B gps
+shows what the receiver read by
+.BR gps\-daemon (8)
+gives: the device and the rate of its line, the fix (in two or three
+dimensions, and its quality), the latitude and the longitude in degrees,
+the altitude in metres, the speed in kilometres per hour, the course in
+degrees and as a wind, the date and the time in UTC, the satellites used
+and in view and the dilution of precision. A receiver seldom gives all of
+it: what it does not give is not shown. The daemon is asked again every
+second.
+.PP
+Without a position,
+.B gps
+says why: the daemon does not answer, there is no receiver, a device
+cannot be opened, a device is still listened to, or the receiver has no
+fix yet. It keeps asking, so that a receiver plugged in later or a daemon
+started later shows up by itself; when a running daemon stops answering,
+what it last said stays shown.
+.PP
 It needs an interactive terminal.
 .SH "KEYS"
 The default keys; the configuration can change them.
@@ -31,6 +51,14 @@ Close the keyboard shortcuts.
 .BR q ", " Ctrl+Q
 Quit.
 .SH "OPTIONS"
+The first four options go before the other ones.
+.TP
+\fB\-\-socket\fR \fIPATH\fR
+Ask the daemon listening on \fIPATH\fR instead of the socket of the
+environment or of the default one.
+.TP
+\fB\-\-interval\fR \fISECONDS\fR
+Ask the daemon every \fISECONDS\fR, from 0.1 to 3600. The default is 1.
 .TP
 .B \-\-ascii
 Keep the interface to ASCII characters, for a font without the other
@@ -95,6 +123,9 @@ Invalid command line; the usage is printed on the standard error.
 .B CTUI_ASCII
 When set, the same as \fB\-\-ascii\fR.
 .TP
+.B GPS_GPD_SOCKET
+The socket of the daemon when \fB\-\-socket\fR is not given.
+.TP
 .B NO_COLOR
 When set, the same as \fB\-\-no\-color\fR.
 .TP
@@ -102,9 +133,16 @@ When set, the same as \fB\-\-no\-color\fR.
 The folder of \fBgps-gpd/config.toml\fR; \fB~/.config\fR when unset.
 .SH "FILES"
 .TP
+.B /run/gps\-gpd/gps\-daemon.sock
+The socket of the daemon, when neither \fB\-\-socket\fR nor
+\fBGPS_GPD_SOCKET\fR names another. It is for the members of the group
+\fBgps\-gpd\fR.
+.TP
 .B ~/.config/gps-gpd/config.toml
 The configuration; \fBexamples/config.toml\fR in the sources lists every
 setting with its default value.
+.SH "SEE ALSO"
+.BR gps\-daemon (8)
 .SH "BUGS"
 Report bugs at
 .UR https://github.com/goabonga/gps-gpd/issues
