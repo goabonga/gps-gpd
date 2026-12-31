@@ -41,10 +41,14 @@ TEST_DEPS := src/config.c $(BUILD)/toml_bridge.o
 
 .PHONY: all help test format format-check lint clean install uninstall
 
-all: $(BUILD)/gps ## Build gps (default target).
+all: $(BUILD)/gps $(BUILD)/gps-daemon ## Build gps and gps-daemon (default target).
 
 $(BUILD)/gps: $(BUILD)/main.o $(LIB_OBJ)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+# The daemon links neither ctui nor the C++ bridge.
+$(BUILD)/gps-daemon: $(BUILD)/daemon_main.o $(DAEMON_OBJ) $(CORE_OBJ)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ -lm
 
 $(BUILD)/toml_bridge.o: src/toml_bridge.cpp include/toml_bridge.h | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c -o $@ $<
