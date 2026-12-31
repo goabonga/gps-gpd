@@ -381,6 +381,152 @@ class UiTests(unittest.TestCase):
         self.shown(master, b"No GPS receiver", columns=200)
         self.quit(pid, master)
 
+    # The cell in the middle of the map beside the fix, on 24 rows: where
+    # the position is when the map is zoomed in and follows it.
+    CENTRE = b"21;12"
+
+    def click(self, master, cell=CENTRE):
+        os.write(master, b"\x1b[<0;" + cell + b"M\x1b[<0;" + cell + b"m")
+
+    def position_is_in_the_middle(self, master):
+        """Clicks the middle of the map: the marker there tells the position
+        in a bubble, which another click hides."""
+        self.click(master)
+        try:
+            self.shown(master, b" Position ", timeout=1)
+        except AssertionError:
+            return False
+        self.click(master, b"3;3")
+        return True
+
+    def test_shows_a_map_that_follows_the_position(self):
+        self.daemon()
+        pid, master = self.spawn(columns=100)
+        data = self.shown(master, b"no position")
+        self.assertIn(b" Map ", data)
+        self.plug("ttyUSB0")
+        data = self.shown(master, b"following the position")
+        self.assertNotIn(b"not following", data)
+        self.assertIn(b"48.856600 N", data)
+        self.quit(pid, master)
+
+    def test_there_is_no_map_while_the_daemon_does_not_answer(self):
+        pid, master = self.spawn(columns=100)
+        data = self.shown(master, b"Is it running?")
+        self.assertNotIn(b" Map ", data)
+        self.quit(pid, master)
+
+    def test_zooming_in_centres_the_map_on_the_position(self):
+        self.daemon()
+        self.plug("ttyUSB0")
+        pid, master = self.spawn(columns=100)
+        self.shown(master, b"following the position")
+        # The whole world has Paris above its middle.
+        self.assertFalse(self.position_is_in_the_middle(master))
+        os.write(master, b"++")
+        self.assertTrue(self.position_is_in_the_middle(master))
+        os.write(master, b"=-_")
+        self.assertTrue(self.position_is_in_the_middle(master))
+        os.write(master, b"0")
+        self.assertFalse(self.position_is_in_the_middle(master))
+        self.shown(master, b"following the position")
+        self.quit(pid, master)
+
+    def test_the_wheel_zooms_the_map(self):
+        self.daemon()
+        self.plug("ttyUSB0")
+        pid, master = self.spawn(columns=100)
+        self.shown(master, b"following the position")
+        os.write(master, b"\x1b[<64;5;5M\x1b[<64;5;5M")
+        self.assertTrue(self.position_is_in_the_middle(master))
+        os.write(master, b"\x1b[<65;5;5M\x1b[<65;5;5M")
+        self.assertFalse(self.position_is_in_the_middle(master))
+        # Beside the map the wheel does nothing.
+        os.write(master, b"\x1b[<64;60;5M\x1b[<64;60;5M")
+        self.assertFalse(self.position_is_in_the_middle(master))
+        self.quit(pid, master)
+
+    def test_moving_the_map_stops_following_and_f_follows_again(self):
+        self.daemon()
+        self.plug("ttyUSB0")
+        pid, master = self.spawn(columns=100)
+        self.shown(master, b"following the position")
+        os.write(master, b"+++")
+        for arrow in (b"\x1bOC", b"\x1bOD", b"\x1bOA", b"\x1bOB"):
+            os.write(master, arrow * 3)
+            self.shown(master, b"not following the position")
+            if arrow == b"\x1bOC":
+                self.assertFalse(self.position_is_in_the_middle(master))
+            os.write(master, b"f")
+            data = self.shown(master, b"following the position")
+            self.assertNotIn(b"not following", data)
+        self.assertTrue(self.position_is_in_the_middle(master))
+        # f stops following too: the map stays where it is.
+        os.write(master, b"f")
+        self.shown(master, b"not following the position")
+        self.assertTrue(self.position_is_in_the_middle(master))
+        self.quit(pid, master)
+
+    def test_a_narrow_terminal_shows_the_map_under_the_fix(self):
+        self.daemon()
+        self.plug("ttyUSB0")
+        pid, master = self.spawn(rows=30, columns=60)
+        data = self.shown(master, b"following the position", columns=60, rows=30)
+        self.assertIn(b"48.856600 N", data)
+        self.assertLess(data.index(b"48.856600 N"), data.index(b" Map "))
+        self.quit(pid, master)
+
+    def test_a_terminal_too_small_for_the_map_shows_the_fix(self):
+        self.daemon()
+        self.plug("ttyUSB0")
+        pid, master = self.spawn(rows=20, columns=60)
+        data = self.shown(master, b"48.856600 N", columns=60, rows=20)
+        self.assertNotIn(b" Map ", data)
+        # The keys of the map are harmless there.
+        os.write(master, b"+-0f\x1bOC")
+        self.shown(master, b"48.856600 N", columns=60, rows=20)
+        self.quit(pid, master)
+
+    def test_the_keys_of_the_map_come_from_the_configuration(self):
+        self.configure('[keybindings]\nzoom_in = "i"\nzoom_out = "o"\n'
+                       'zoom_reset = "w"\nfollow = "c"\npan_left = "a"\n'
+                       'pan_right = "d"\npan_up = "e"\npan_down = "s"\n')
+        self.daemon()
+        self.plug("ttyUSB0")
+        pid, master = self.spawn(columns=100)
+        self.shown(master, b"following the position")
+        # The default keys do nothing any more.
+        os.write(master, b"++\x1bOC")
+        data = self.shown(master, b"following the position")
+        self.assertNotIn(b"not following", data)
+        self.assertFalse(self.position_is_in_the_middle(master))
+        os.write(master, b"iii")
+        self.assertTrue(self.position_is_in_the_middle(master))
+        for key in (b"a", b"d", b"e", b"s"):
+            os.write(master, key * 3)
+            self.shown(master, b"not following the position")
+            os.write(master, b"c")
+            data = self.shown(master, b"following the position")
+            self.assertNotIn(b"not following", data)
+        os.write(master, b"o")
+        self.assertTrue(self.position_is_in_the_middle(master))
+        os.write(master, b"w")
+        self.assertFalse(self.position_is_in_the_middle(master))
+        self.quit(pid, master)
+
+    def test_the_shortcuts_list_the_keys_of_the_map(self):
+        self.configure('[keybindings]\nfollow = ["c", "F5"]\n')
+        pid, master = self.spawn(rows=30, columns=100)
+        self.read_until(master, b"gps-gpd")
+        os.write(master, b"?")
+        data = self.shown(master, b"Zoom the map in", rows=30)
+        for text in (b"+ / =", b"- / _", b"Zoom the map out", b"Show the whole world again",
+                     b"c / F5", b"Follow the position or not", b"Move the map west",
+                     b"Move the map east", b"Move the map north", b"Move the map south"):
+            self.assertIn(text, data)
+        os.write(master, b"\x1b")
+        self.quit(pid, master)
+
     def test_an_invalid_configuration_stops_before_the_interface(self):
         self.configure("[colours]\n")
         pid, master = self.spawn()

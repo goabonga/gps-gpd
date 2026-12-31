@@ -63,7 +63,7 @@ $(BUILD):
 # Unit tests, built with the address and undefined behaviour sanitizers.
 # Non-PIE keeps the executable outside the ASan shadow range on hardened kernels.
 # Disable them with `make test SANITIZE=` where the platform rejects them.
-test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_nmea $(BUILD)/test_snapshot $(BUILD)/test_daemon $(BUILD)/test_client $(BUILD)/test_receiver $(BUILD)/test_options $(BUILD)/test_fixpage $(BUILD)/gps $(BUILD)/gps-daemon ## Run the unit, daemon, interface and install tests.
+test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_nmea $(BUILD)/test_snapshot $(BUILD)/test_daemon $(BUILD)/test_client $(BUILD)/test_receiver $(BUILD)/test_options $(BUILD)/test_fixpage $(BUILD)/test_mappage $(BUILD)/gps $(BUILD)/gps-daemon ## Run the unit, daemon, interface and install tests.
 	$(BUILD)/test_cli
 	$(BUILD)/test_config
 	$(BUILD)/test_help
@@ -75,6 +75,7 @@ test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wi
 	$(BUILD)/test_receiver
 	$(BUILD)/test_options
 	$(BUILD)/test_fixpage
+	$(BUILD)/test_mappage
 	$(PYTHON) tests/test_daemon.py $(BUILD)/gps-daemon
 	$(PYTHON) tests/test_ui.py $(BUILD)/gps
 	sh tests/test-install.sh
@@ -122,6 +123,10 @@ $(BUILD)/test_options: tests/test_options.c src/options.c $(HEADERS) $(wildcard 
 $(BUILD)/test_fixpage: tests/test_fixpage.c src/fixpage.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
 		$(LDFLAGS) -o $@ tests/test_fixpage.c src/fixpage.c $(LDLIBS)
+
+$(BUILD)/test_mappage: tests/test_mappage.c src/mappage.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
+		$(LDFLAGS) -o $@ tests/test_mappage.c src/mappage.c $(LDLIBS) -lm
 
 format: ## Format the sources with clang-format.
 	clang-format -i $(SOURCES)
