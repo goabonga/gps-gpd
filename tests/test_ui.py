@@ -18,6 +18,8 @@ import time
 import unittest
 
 BINARY = os.path.abspath(sys.argv.pop(1)) if len(sys.argv) > 1 else "build/gps"
+VERSION = subprocess.run([BINARY, "--version"], capture_output=True,
+                         check=True).stdout.strip()
 
 
 class UiTests(unittest.TestCase):
@@ -95,6 +97,15 @@ class UiTests(unittest.TestCase):
         pid, master = self.spawn()
         self.read_until(master, b"gps-gpd")
         os.write(master, b"\x11")
+        self.assertEqual(self.wait_exit(pid, master), 0)
+
+    def test_the_footer_starts_with_the_name_and_ends_with_the_version(self):
+        pid, master = self.spawn()
+        data = self.read_until(master, VERSION)
+        footer = data[data.rindex(b"gps-gpd"):]
+        text = re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b\(B", b"", footer).strip()
+        self.assertTrue(text.endswith(VERSION), text)
+        os.write(master, b"q")
         self.assertEqual(self.wait_exit(pid, master), 0)
 
     def test_the_header_starts_with_the_brand_icon(self):
