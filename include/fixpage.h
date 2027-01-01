@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 /* The most lines a snapshot is told in. */
-#define GPS_GPD_FIXPAGE_LINES 10
+#define GPS_GPD_FIXPAGE_LINES 11
 
 /* One thing a snapshot says: "Latitude", "48.117300 N". */
 struct gps_gpd_fixline {
@@ -21,8 +21,8 @@ struct gps_gpd_fixline {
 /*
  * What a snapshot says of the device and of the fix, one line for each
  * thing the receiver gave: the device, the fix, the latitude, the
- * longitude, the altitude, the speed, the course, the time, the satellites
- * and the precision. Returns the number of lines.
+ * longitude, the altitude, the speed, the course, the time, the satellites,
+ * those received and the precision. Returns the number of lines.
  */
 size_t gps_gpd_fixpage_lines(const struct gps_gpd_snapshot *snapshot,
 			     struct gps_gpd_fixline *lines);

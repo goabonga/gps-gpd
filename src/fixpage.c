@@ -101,6 +101,17 @@ static void satellites_line(const struct gps_gpd_snapshot *s, char *out,
 		snprintf(out, size, "%lu in view", (unsigned long)s->fix.view);
 }
 
+static void received_line(const struct gps_gpd_snapshot *s, char *out,
+			  size_t size)
+{
+	if (s->fix.received)
+		snprintf(out, size, "%lu, up to %lu dB-Hz",
+			 (unsigned long)s->fix.received,
+			 (unsigned long)s->fix.signal);
+	else
+		snprintf(out, size, "none");
+}
+
 static void precision_line(const struct gps_gpd_snapshot *s, char *out,
 			   size_t size)
 {
@@ -159,6 +170,8 @@ size_t gps_gpd_fixpage_lines(const struct gps_gpd_snapshot *s,
 		time_line(s->fix.time, LINE("Time"), SIZE);
 	if (has(s, GPS_GPD_FIX_USED) || has(s, GPS_GPD_FIX_VIEW))
 		satellites_line(s, LINE("Satellites"), SIZE);
+	if (has(s, GPS_GPD_FIX_RECEIVED))
+		received_line(s, LINE("Received"), SIZE);
 	if (has(s, GPS_GPD_FIX_HDOP) || has(s, GPS_GPD_FIX_VDOP) ||
 	    has(s, GPS_GPD_FIX_PDOP))
 		precision_line(s, LINE("Precision"), SIZE);

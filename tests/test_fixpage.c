@@ -20,11 +20,14 @@ static struct gps_gpd_snapshot reading(void)
 			   GPS_GPD_FIX_TIME | GPS_GPD_FIX_QUALITY |
 			   GPS_GPD_FIX_MODE | GPS_GPD_FIX_USED |
 			   GPS_GPD_FIX_VIEW | GPS_GPD_FIX_HDOP |
-			   GPS_GPD_FIX_VDOP | GPS_GPD_FIX_PDOP,
+			   GPS_GPD_FIX_VDOP | GPS_GPD_FIX_PDOP |
+			   GPS_GPD_FIX_RECEIVED,
 		    .quality = GPS_GPD_QUALITY_GPS,
 		    .mode = GPS_GPD_MODE_3D,
 		    .used = 8,
 		    .view = 12,
+		    .received = 10,
+		    .signal = 44,
 		    .latitude = 48.1173,
 		    .longitude = -11.5,
 		    .altitude = 545.44,
