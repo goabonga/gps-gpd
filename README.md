@@ -42,6 +42,10 @@ tells its coordinates. The map is the coastline that comes with ctui: it
 needs no network, and stops at the scale of a country. A terminal too small
 for the map shows the figures alone.
 
+`m` shows the map alone, over the whole screen, and the figures again. The
+world is then as wide as the screen, which cuts it near the poles: the up and
+down arrows show the rest.
+
 The satellites in view are those the receiver expects above it; those
 received are the ones it hears. It needs four of them for a position, with
 signals of some 30 dB-Hz or more: with fewer or weaker ones, move the antenna
@@ -161,6 +165,7 @@ or cannot open.
 | `-`, `_` | zoom the map out |
 | `0` | show the whole world again |
 | `f` | follow the position, or stop following it |
+| `m` | show the map alone, or the figures again |
 | `Left`, `Right`, `Up`, `Down` | move the map west, east, north, south |
 
 The keys can be changed in the [configuration](#configuration).
@@ -178,7 +183,7 @@ gps --check-config                                  # validate the file
 ```
 
 `[keybindings]` binds each action (`help`, `quit`, `zoom_in`, `zoom_out`,
-`zoom_reset`, `follow`, `pan_left`, `pan_right`, `pan_up`, `pan_down`) to a
+`zoom_reset`, `follow`, `fullscreen`, `pan_left`, `pan_right`, `pan_up`, `pan_down`) to a
 shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
