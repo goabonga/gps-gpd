@@ -30,9 +30,9 @@ gps --check-config
 rate of its line, the fix (in two or three dimensions, and its quality), the
 latitude and the longitude in degrees, the altitude in metres, the speed in
 kilometres per hour, the course in degrees and as a wind, the date and the
-time in UTC, the satellites used and in view and the dilution of precision.
-A receiver seldom gives all of it: what it does not give is not shown. `gps`
-asks the daemon again every second.
+time in UTC, the satellites used and in view, those received with their best
+signal, and the dilution of precision. A receiver seldom gives all of it:
+what it does not give is not shown. `gps` asks the daemon again every second.
 
 A world map shows where the receiver is. It can be zoomed in and out, with
 the keys or the mouse wheel, and moved with the arrows. Zoomed in, it stays
@@ -41,6 +41,12 @@ following the position, until `f` follows it again. A click on the position
 tells its coordinates. The map is the coastline that comes with ctui: it
 needs no network, and stops at the scale of a country. A terminal too small
 for the map shows the figures alone.
+
+The satellites in view are those the receiver expects above it; those
+received are the ones it hears. It needs four of them for a position, with
+signals of some 30 dB-Hz or more: with fewer or weaker ones, move the antenna
+outdoors or to a window, with a clear view of the sky, and leave it there for
+several minutes.
 
 Without a position, `gps` says why: the daemon does not answer, there is no
 receiver, a device cannot be opened, a device is still listened to, or the
@@ -63,9 +69,10 @@ These options go before `--help`, `--version`, `--dump-config` and
 `gps-daemon` finds a GPS receiver among the serial devices of the machine,
 reads the NMEA 0183 sentences it writes and serves what they say on a Unix
 socket: the position, the altitude, the speed and the course over the ground,
-the time, the quality of the fix, the satellites used and in view and the
-dilution of precision, as far as the receiver gives them. It does not need
-gpsd, and must not share a receiver with it.
+the time, the quality of the fix, the satellites used, in view and received,
+the best of their signals and the dilution of precision, as far as the
+receiver gives them. It does not need gpsd, and must not share a receiver
+with it.
 
 ```bash
 gps-daemon [--socket PATH] [--device PATH] [--baud RATE] [--scan DIRECTORY]
