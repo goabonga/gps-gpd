@@ -488,6 +488,24 @@ class UiTests(unittest.TestCase):
         self.shown(master, b"48.856600 N", columns=60, rows=20)
         self.quit(pid, master)
 
+    def test_m_shows_the_map_alone(self):
+        self.daemon()
+        self.plug("ttyUSB0")
+        for rows, columns in ((24, 100), (20, 60)):
+            pid, master = self.spawn(rows=rows, columns=columns)
+            self.shown(master, b"48.856600 N", columns=columns, rows=rows)
+            os.write(master, b"m")
+            data = self.shown(master, b"following the position", columns=columns, rows=rows)
+            self.assertIn(b" Map ", data)
+            self.assertNotIn(b"Latitude", data)
+            self.assertIn(b"3D fix", data)
+            # The map takes the keys and the wheel over the whole width.
+            os.write(master, b"\x1b[<64;55;5M\x1bOC")
+            self.shown(master, b"not following the position", columns=columns, rows=rows)
+            os.write(master, b"fm")
+            self.shown(master, b"48.856600 N", columns=columns, rows=rows)
+            self.quit(pid, master)
+
     def test_the_keys_of_the_map_come_from_the_configuration(self):
         self.configure('[keybindings]\nzoom_in = "i"\nzoom_out = "o"\n'
                        'zoom_reset = "w"\nfollow = "c"\npan_left = "a"\n'
@@ -522,7 +540,8 @@ class UiTests(unittest.TestCase):
         os.write(master, b"?")
         data = self.shown(master, b"Zoom the map in", rows=30)
         for text in (b"+ / =", b"- / _", b"Zoom the map out", b"Show the whole world again",
-                     b"c / F5", b"Follow the position or not", b"Move the map west",
+                     b"c / F5", b"Follow the position or not",
+                     b"Show the map alone or not", b"Move the map west",
                      b"Move the map east", b"Move the map north", b"Move the map south"):
             self.assertIn(text, data)
         os.write(master, b"\x1b")

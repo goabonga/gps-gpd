@@ -251,6 +251,55 @@ static void test_geometry(void)
 	CHECK(!gps_gpd_mappage_hit(&page, 20, 0, 12, 19, 21, 5));
 }
 
+static void test_filling(void)
+{
+	enum { WIDE = 122, COLUMNS = WIDE - 2, ROWS = HEIGHT - 3 };
+	struct gps_gpd_snapshot s = at(48.8566, 2.3522);
+	struct gps_gpd_mappage page;
+	double least, half, x, y;
+
+	gps_gpd_mappage_init(&page);
+	gps_gpd_mappage_update(&page, &s);
+	gps_gpd_mappage_zoom(&page, 0, HEIGHT, WIDE);
+	CHECK(!gps_gpd_mappage_hit(&page, Y, X, HEIGHT, WIDE, Y + 1, X + 1));
+	/* The whole panel is the map, and the world as wide as it. */
+	gps_gpd_mappage_fill(&page, true, HEIGHT, WIDE);
+	gps_gpd_mappage_zoom(&page, 0, HEIGHT, WIDE);
+	CHECK(gps_gpd_mappage_hit(&page, Y, X, HEIGHT, WIDE, Y + 1, X + 1));
+	CHECK(
+	    gps_gpd_mappage_hit(&page, Y, X, HEIGHT, WIDE, Y + 1, X + COLUMNS));
+	CHECK(NEAR(ctui_geo_view_scale(&page.map.view), 2 * COLUMNS));
+	CHECK(NEAR(page.map.view.lon, 0));
+	CHECK(NEAR(page.map.view.lat, 48.8566));
+	least = page.map.view.zoom;
+	gps_gpd_mappage_zoom(&page, -3, HEIGHT, WIDE);
+	CHECK(NEAR(page.map.view.zoom, least));
+	/* Near a pole the map stops at the edge of the world. */
+	s = at(84, 2.3522);
+	gps_gpd_mappage_update(&page, &s);
+	gps_gpd_mappage_zoom(&page, 0, HEIGHT, WIDE);
+	half = 2 * ROWS / ctui_geo_view_scale(&page.map.view);
+	ctui_geo_project(page.map.view.lon, page.map.view.lat, &x, &y);
+	CHECK(NEAR(y, half));
+	/* Zoomed in, it is centred on the position, and stays as close once
+	 * it stops filling. */
+	s = at(48.8566, 2.3522);
+	gps_gpd_mappage_update(&page, &s);
+	gps_gpd_mappage_zoom(&page, 2, HEIGHT, WIDE);
+	CHECK(NEAR(page.map.view.lon, 2.3522));
+	gps_gpd_mappage_fill(&page, false, HEIGHT, WIDE);
+	gps_gpd_mappage_zoom(&page, 1, HEIGHT, WIDTH);
+	CHECK(NEAR(page.map.view.zoom, least + 3 * CTUI_MAP_ZOOM_STEP));
+	/* From its widest view, it is the whole world again. */
+	gps_gpd_mappage_fill(&page, true, HEIGHT, WIDTH);
+	gps_gpd_mappage_zoom(&page, 0, HEIGHT, WIDE);
+	gps_gpd_mappage_fill(&page, false, HEIGHT, WIDE);
+	gps_gpd_mappage_wheel(&page, Y, X, HEIGHT, WIDTH, Y + 2, X + 2, 0);
+	CHECK(NEAR(page.map.view.zoom, page.map.view.min_zoom));
+	CHECK(NEAR(page.map.view.lat, 0) && NEAR(page.map.view.lon, 0));
+	gps_gpd_mappage_free(&page);
+}
+
 int main(void)
 {
 	test_update();
@@ -259,6 +308,7 @@ int main(void)
 	test_moving_stops_following();
 	test_wheel();
 	test_geometry();
+	test_filling();
 	if (failures)
 		return 1;
 	puts("map page tests passed");
