@@ -11,6 +11,7 @@ static bool same(const struct gps_gpd_fix *a, const struct gps_gpd_fix *b)
 {
 	return a->has == b->has && a->quality == b->quality &&
 	       a->mode == b->mode && a->used == b->used && a->view == b->view &&
+	       a->received == b->received && a->signal == b->signal &&
 	       NEAR(a->latitude, b->latitude) &&
 	       NEAR(a->longitude, b->longitude) &&
 	       NEAR(a->altitude, b->altitude) && NEAR(a->speed, b->speed) &&
@@ -219,6 +220,61 @@ static void test_satellites_in_view(void)
 	CHECK(nmea.fix.view == 9);
 }
 
+static void test_satellites_received(void)
+{
+	static const char *const group[] = {
+	    /* What a receiver indoors writes: two satellites of twelve. */
+	    "$GPGSV,3,1,12,05,17,288,24,26,42,055,25,13,82,252,,22,69,358,*76",
+	    "$GPGSV,3,2,12,03,65,345,,02,57,162,,32,56,042,,31,45,096,*74",
+	    "$GPGSV,3,3,12,18,44,309,,06,38,313,,07,36,151,,30,30,154,*72",
+	};
+	struct gps_gpd_nmea nmea;
+	const struct gps_gpd_fix *fix = &nmea.fix;
+
+	gps_gpd_nmea_init(&nmea);
+	/* Nothing is told before the last sentence of the group. */
+	CHECK(gps_gpd_nmea_feed(&nmea, group[0]));
+	CHECK(gps_gpd_nmea_feed(&nmea, group[1]));
+	CHECK(!(fix->has & GPS_GPD_FIX_RECEIVED));
+	CHECK(gps_gpd_nmea_feed(&nmea, group[2]));
+	CHECK(fix->has & GPS_GPD_FIX_RECEIVED);
+	CHECK(fix->view == 12 && fix->received == 2 && fix->signal == 25);
+	/* A group that lost a sentence, or its start, leaves the count. */
+	CHECK(gps_gpd_nmea_feed(&nmea, sentence("GPGSV,3,1,12,05,17,288,40")));
+	CHECK(gps_gpd_nmea_feed(&nmea, group[2]));
+	CHECK(gps_gpd_nmea_feed(&nmea, group[1]));
+	CHECK(gps_gpd_nmea_feed(&nmea, group[2]));
+	CHECK(fix->received == 2 && fix->signal == 25);
+	/* The systems add up, the strongest signal is the one of them all. */
+	CHECK(gps_gpd_nmea_feed(
+	    &nmea, sentence("GLGSV,1,1,02,65,10,100,38,66,20,200,31")));
+	CHECK(fix->view == 14 && fix->received == 4 && fix->signal == 38);
+	/* A signal of 0 is none. */
+	CHECK(gps_gpd_nmea_feed(
+	    &nmea, sentence("GLGSV,1,1,02,65,10,100,00,66,20,200,")));
+	CHECK(fix->received == 2 && fix->signal == 25);
+	/* No satellite at all is a count too. */
+	gps_gpd_nmea_init(&nmea);
+	CHECK(gps_gpd_nmea_feed(&nmea, sentence("GPGSV,1,1,00")));
+	CHECK(fix->has & GPS_GPD_FIX_RECEIVED);
+	CHECK(fix->received == 0 && fix->signal == 0);
+}
+
+static void test_satellites_on_two_bands(void)
+{
+	struct gps_gpd_nmea nmea;
+	const struct gps_gpd_fix *fix = &nmea.fix;
+
+	/* NMEA 4.10 ends the sentence with the band: the second one tells
+	 * satellites that are counted already. */
+	gps_gpd_nmea_init(&nmea);
+	CHECK(gps_gpd_nmea_feed(
+	    &nmea, sentence("GPGSV,1,1,02,01,40,083,46,02,17,308,41,1")));
+	CHECK(
+	    gps_gpd_nmea_feed(&nmea, sentence("GPGSV,1,1,01,01,40,083,50,8")));
+	CHECK(fix->view == 2 && fix->received == 2 && fix->signal == 46);
+}
+
 static void test_damaged_fields(void)
 {
 	struct gps_gpd_nmea nmea, before;
@@ -293,6 +349,8 @@ int main(void)
 	test_hemispheres_and_dates();
 	test_no_fix();
 	test_satellites_in_view();
+	test_satellites_received();
+	test_satellites_on_two_bands();
 	test_damaged_fields();
 	if (failures)
 		return 1;
