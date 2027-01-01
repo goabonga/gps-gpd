@@ -83,6 +83,7 @@ static void test_everything(void)
 	CHECK(is(&s, "Course", "84.4 deg (E)"));
 	CHECK(is(&s, "Time", "1994-03-23 12:35:19 UTC"));
 	CHECK(is(&s, "Satellites", "8 used, 12 in view"));
+	CHECK(is(&s, "Received", "10, up to 44 dB-Hz"));
 	CHECK(is(&s, "Precision", "HDOP 0.9, VDOP 1.4, PDOP 1.7"));
 	/* With a position there is nothing to explain. */
 	CHECK(!gps_gpd_fixpage_status(&s, status, sizeof(status), &failure));
@@ -110,6 +111,7 @@ static void test_what_the_receiver_gives(void)
 	CHECK(is(&s, "Altitude", NULL) && is(&s, "Speed", NULL));
 	CHECK(is(&s, "Course", NULL) && is(&s, "Time", NULL));
 	CHECK(is(&s, "Satellites", "12 in view"));
+	CHECK(is(&s, "Received", NULL));
 	CHECK(is(&s, "Precision", "VDOP 1.4"));
 	CHECK(strcmp(gps_gpd_fixpage_state(&s), "fix") == 0);
 	s.fix.has = GPS_GPD_FIX_POSITION | GPS_GPD_FIX_MODE | GPS_GPD_FIX_USED;
@@ -167,13 +169,16 @@ static void test_without_a_position(void)
 
 	/* A receiver without a fix: what it gives all the same. */
 	s.fix.has = GPS_GPD_FIX_QUALITY | GPS_GPD_FIX_USED | GPS_GPD_FIX_VIEW |
-		    GPS_GPD_FIX_TIME;
+		    GPS_GPD_FIX_TIME | GPS_GPD_FIX_RECEIVED;
 	s.fix.quality = GPS_GPD_QUALITY_NONE;
 	s.fix.used = 0;
+	s.fix.received = 0;
+	s.fix.signal = 0;
 	CHECK(says(&s, "/dev/ttyUSB0 has no fix yet.", false));
 	CHECK(is(&s, "Fix", "none"));
 	CHECK(is(&s, "Latitude", NULL) && is(&s, "Longitude", NULL));
 	CHECK(is(&s, "Satellites", "0 used, 12 in view"));
+	CHECK(is(&s, "Received", "none"));
 	CHECK(is(&s, "Time", "1994-03-23 12:35:19 UTC"));
 	CHECK(strcmp(gps_gpd_fixpage_state(&s), "no fix") == 0);
 
