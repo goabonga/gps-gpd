@@ -231,11 +231,49 @@ static void gsa(struct gps_gpd_fix *fix, char **f, size_t n)
 	measure(fix, GPS_GPD_FIX_VDOP, f[17], 1, &fix->vdop);
 }
 
-/* $--GSV,sentences,sentence,in view,...: each system counts its own. */
+/*
+ * Counts the satellites of a GSV sentence that have a signal. A group of
+ * sentences tells them all: it counts once its last one is read, unless one
+ * was lost on the way.
+ */
+static void hear(struct gps_gpd_nmea_view *view, char **f, size_t n)
+{
+	uint32_t sentences, sentence, signal;
+
+	if (!count(f[1], &sentences) || !count(f[2], &sentence))
+		return;
+	if (sentence == 1) {
+		view->next = 1;
+		view->heard = 0;
+		view->best = 0;
+	}
+	if (!sentence || sentence != view->next) {
+		view->next = 0;
+		return;
+	}
+	view->next++;
+	/* Four fields each: number, elevation, azimuth, signal. */
+	for (size_t i = 7; i < n; i += 4) {
+		if (!count(f[i], &signal) || !signal)
+			continue;
+		view->heard++;
+		if (signal > view->best)
+			view->best = signal;
+	}
+	if (sentence != sentences)
+		return;
+	view->told = true;
+	view->received = view->heard;
+	view->signal = view->best;
+}
+
+/* $--GSV,sentences,sentence,in view,4 x (number, elevation, azimuth,
+ * signal),[band]: each system counts its own. */
 static void gsv(struct gps_gpd_nmea *nmea, char **f, size_t n)
 {
 	uint32_t seen;
 	size_t at = 0;
+	char band = '\0';
 
 	if (n < 4 || !count(f[3], &seen))
 		return;
@@ -244,12 +282,29 @@ static void gsv(struct gps_gpd_nmea *nmea, char **f, size_t n)
 		at++;
 	if (at == GPS_GPD_NMEA_TALKERS)
 		return;
-	if (at == nmea->talkers)
+	if (n % 4 == 1)
+		band = f[n - 1][0];
+	if (at == nmea->talkers) {
 		memcpy(nmea->view[nmea->talkers++].id, f[0] + 1, 2);
+		nmea->view[at].band = band;
+	}
+	if (band != nmea->view[at].band)
+		return;
 	nmea->view[at].count = seen;
+	hear(&nmea->view[at], f, n);
 	nmea->fix.view = 0;
-	for (size_t i = 0; i < nmea->talkers; i++)
-		nmea->fix.view += nmea->view[i].count;
+	nmea->fix.received = 0;
+	nmea->fix.signal = 0;
+	for (size_t i = 0; i < nmea->talkers; i++) {
+		const struct gps_gpd_nmea_view *view = &nmea->view[i];
+
+		nmea->fix.view += view->count;
+		nmea->fix.received += view->received;
+		if (view->signal > nmea->fix.signal)
+			nmea->fix.signal = view->signal;
+		if (view->told)
+			nmea->fix.has |= GPS_GPD_FIX_RECEIVED;
+	}
 	nmea->fix.has |= GPS_GPD_FIX_VIEW;
 }
 

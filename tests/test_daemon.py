@@ -81,9 +81,9 @@ def device(found):
 
 
 def fix(found):
-    names = ("has", "quality", "mode", "used", "view", "latitude", "longitude", "altitude",
-             "speed", "course", "time", "hdop", "vdop", "pdop")
-    return dict(zip(names, struct.unpack(">IIIIIddddddddd", found[SECTION_FIX])))
+    names = ("has", "quality", "mode", "used", "view", "received", "signal",
+             "latitude", "longitude", "altitude", "speed", "course", "time", "hdop", "vdop", "pdop")
+    return dict(zip(names, struct.unpack(">IIIIIIIddddddddd", found[SECTION_FIX])))
 
 
 class Options(unittest.TestCase):

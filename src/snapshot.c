@@ -40,6 +40,8 @@ static void put_fix(struct gps_gpd_wire *w, const struct gps_gpd_fix *f)
 	gps_gpd_put_u32(w, f->mode);
 	gps_gpd_put_u32(w, f->used);
 	gps_gpd_put_u32(w, f->view);
+	gps_gpd_put_u32(w, f->received);
+	gps_gpd_put_u32(w, f->signal);
 	gps_gpd_put_f64(w, f->latitude);
 	gps_gpd_put_f64(w, f->longitude);
 	gps_gpd_put_f64(w, f->altitude);
@@ -59,6 +61,8 @@ static void get_fix(struct gps_gpd_reader *r, struct gps_gpd_fix *f)
 	f->mode = gps_gpd_get_u32(r);
 	f->used = gps_gpd_get_u32(r);
 	f->view = gps_gpd_get_u32(r);
+	f->received = gps_gpd_get_u32(r);
+	f->signal = gps_gpd_get_u32(r);
 	f->latitude = gps_gpd_get_f64(r);
 	f->longitude = gps_gpd_get_f64(r);
 	f->altitude = gps_gpd_get_f64(r);

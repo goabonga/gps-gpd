@@ -20,6 +20,7 @@
 #define GPS_GPD_FIX_HDOP UINT32_C(0x200)
 #define GPS_GPD_FIX_VDOP UINT32_C(0x400)
 #define GPS_GPD_FIX_PDOP UINT32_C(0x800)
+#define GPS_GPD_FIX_RECEIVED UINT32_C(0x1000) /* received and signal */
 
 /* The quality of a fix, as the GGA sentence numbers it. */
 enum gps_gpd_fix_quality {
@@ -46,6 +47,9 @@ struct gps_gpd_fix {
 	uint32_t mode;	  /* enum gps_gpd_fix_mode */
 	/* The satellites used for the fix, and those in view. */
 	uint32_t used, view;
+	/* Those in view whose signal is received, and the strongest of the
+	 * signals in dB-Hz, 0 when none is. */
+	uint32_t received, signal;
 	double latitude, longitude; /* degrees, north and east positive */
 	double altitude;	    /* metres above the mean sea level */
 	double speed;		    /* metres per second over the ground */
