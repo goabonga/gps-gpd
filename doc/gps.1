@@ -39,6 +39,10 @@ position tells its coordinates. The map is the coastline that comes with
 ctui: it needs no network, and stops at the scale of a country. A terminal
 too small for the map shows the figures alone.
 .PP
+The map can be shown alone, over the whole screen. The world is then as wide
+as the screen, which cuts it near the poles: moving the map north and south
+shows the rest.
+.PP
 The satellites in view are those the receiver expects above it; those
 received are the ones it hears. It needs four of them for a position, with
 signals of some 30 dB-Hz or more: with fewer or weaker ones, move the
@@ -77,6 +81,9 @@ Show the whole world again.
 .TP
 .B f
 Follow the position, or stop following it.
+.TP
+.B m
+Show the map alone, or the figures again.
 .TP
 .BR Left ", " Right ", " Up ", " Down
 Move the map west, east, north, south, and stop following the position.
@@ -122,7 +129,8 @@ gps \-\-check\-config
 .TP
 \fB[keybindings]\fR
 Binds each action (\fBhelp\fR, \fBquit\fR, \fBzoom_in\fR,
-\fBzoom_out\fR, \fBzoom_reset\fR, \fBfollow\fR, \fBpan_left\fR,
+\fBzoom_out\fR, \fBzoom_reset\fR, \fBfollow\fR, \fBfullscreen\fR,
+\fBpan_left\fR,
 \fBpan_right\fR, \fBpan_up\fR, \fBpan_down\fR) to a shortcut or to a
 list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
