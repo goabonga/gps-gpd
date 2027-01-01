@@ -21,9 +21,17 @@
 struct gps_gpd_nmea {
 	struct gps_gpd_fix fix;
 	/* The satellites in view each talker last counted. */
-	struct {
+	struct gps_gpd_nmea_view {
 		char id[2];
+		/* The signal it was first told for, of those a satellite
+		 * sends: the others tell the same satellites again. */
+		char band;
 		uint32_t count;
+		/* The sentence awaited, and what those before it told. */
+		uint32_t next, heard, best;
+		/* What its last whole group of sentences told. */
+		bool told;
+		uint32_t received, signal;
 	} view[GPS_GPD_NMEA_TALKERS];
 	size_t talkers;
 };
