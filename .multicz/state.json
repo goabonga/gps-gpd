@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "git_head": "4427f696df524d57b43bf3cb2ec31a0e999fd4ba",
-  "git_head_short": "4427f69",
-  "timestamp": "2027-01-01T15:12:35Z",
+  "git_head": "cfe1fba9bb6f41f253394a3c1d124c3328b404dc",
+  "git_head_short": "cfe1fba",
+  "timestamp": "2027-01-01T16:05:37Z",
   "components": {
     "gps-gpd": {
-      "version": "0.1.0",
-      "tag": "v0.1.0",
+      "version": "0.2.0",
+      "tag": "v0.2.0",
       "tag_sha": null
     }
   }
