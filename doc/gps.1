@@ -1,7 +1,7 @@
 .\" -*- coding: utf-8 -*-
 .\" SPDX-License-Identifier: MIT
 .\" Copyright (c) 2026 Chris <goabonga@pm.me>
-.TH GPS 1 "2026-12-31" "gps-gpd" "User Commands"
+.TH GPS 1 "2027-01-01" "gps-gpd" "User Commands"
 .SH "NAME"
 gps \- show the position a GPS receiver gives
 .SH "SYNOPSIS"
@@ -26,7 +26,8 @@ gives: the device and the rate of its line, the fix (in two or three
 dimensions, and its quality), the latitude and the longitude in degrees,
 the altitude in metres, the speed in kilometres per hour, the course in
 degrees and as a wind, the date and the time in UTC, the satellites used
-and in view and the dilution of precision. A receiver seldom gives all of
+and in view, those received with their best signal, and the dilution of
+precision. A receiver seldom gives all of
 it: what it does not give is not shown. The daemon is asked again every
 second.
 .PP
@@ -37,6 +38,12 @@ following the position, until it is followed again. A click on the
 position tells its coordinates. The map is the coastline that comes with
 ctui: it needs no network, and stops at the scale of a country. A terminal
 too small for the map shows the figures alone.
+.PP
+The satellites in view are those the receiver expects above it; those
+received are the ones it hears. It needs four of them for a position, with
+signals of some 30 dB-Hz or more: with fewer or weaker ones, move the
+antenna outdoors or to a window, with a clear view of the sky, and leave it
+there for several minutes.
 .PP
 Without a position,
 .B gps

@@ -1,7 +1,7 @@
 .\" -*- coding: utf-8 -*-
 .\" SPDX-License-Identifier: MIT
 .\" Copyright (c) 2026 Chris <goabonga@pm.me>
-.TH GPS\-DAEMON 8 "2026-12-31" "gps-gpd" "System Administration"
+.TH GPS\-DAEMON 8 "2027-01-01" "gps-gpd" "System Administration"
 .SH "NAME"
 gps\-daemon \- find a GPS receiver and serve its fix
 .SH "SYNOPSIS"
@@ -20,8 +20,9 @@ finds a GPS receiver among the serial devices of the machine, reads the
 NMEA 0183 sentences it writes and serves what they say to
 .BR gps (1)
 on a Unix socket: the position, the altitude, the speed and the course
-over the ground, the time, the quality of the fix, the satellites used and
-in view and the dilution of precision, as far as the receiver gives them.
+over the ground, the time, the quality of the fix, the satellites used, in
+view and received, the best of their signals and the dilution of precision,
+as far as the receiver gives them.
 It reads the sentences GGA, RMC, GSA, GSV, VTG and GLL of any satellite
 system. It does not need gpsd, and must not share a receiver with it.
 .PP
