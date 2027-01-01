@@ -231,6 +231,8 @@ static void test_wheel(void)
 
 static void test_geometry(void)
 {
+	struct gps_gpd_mappage page = {0};
+
 	/* As wide as the world is: twice the rows of the map, and the frame;
 	 * never narrower than a panel may be. */
 	CHECK(gps_gpd_mappage_width(22) == 40);
@@ -239,14 +241,14 @@ static void test_geometry(void)
 	/* The map is inside the frame and no wider than the world: a panel of
 	 * 12 lines at line 20 has it from line 21 to 29, and from column 31
 	 * to 48 in 80 columns. */
-	CHECK(gps_gpd_mappage_hit(20, 0, 12, 80, 21, 31));
-	CHECK(gps_gpd_mappage_hit(20, 0, 12, 80, 29, 48));
-	CHECK(!gps_gpd_mappage_hit(20, 0, 12, 80, 21, 30));
-	CHECK(!gps_gpd_mappage_hit(20, 0, 12, 80, 21, 49));
-	CHECK(!gps_gpd_mappage_hit(20, 0, 12, 80, 20, 31));
-	CHECK(!gps_gpd_mappage_hit(20, 0, 12, 80, 30, 31));
-	CHECK(!gps_gpd_mappage_hit(20, 0, 5, 80, 21, 31));
-	CHECK(!gps_gpd_mappage_hit(20, 0, 12, 19, 21, 5));
+	CHECK(gps_gpd_mappage_hit(&page, 20, 0, 12, 80, 21, 31));
+	CHECK(gps_gpd_mappage_hit(&page, 20, 0, 12, 80, 29, 48));
+	CHECK(!gps_gpd_mappage_hit(&page, 20, 0, 12, 80, 21, 30));
+	CHECK(!gps_gpd_mappage_hit(&page, 20, 0, 12, 80, 21, 49));
+	CHECK(!gps_gpd_mappage_hit(&page, 20, 0, 12, 80, 20, 31));
+	CHECK(!gps_gpd_mappage_hit(&page, 20, 0, 12, 80, 30, 31));
+	CHECK(!gps_gpd_mappage_hit(&page, 20, 0, 5, 80, 21, 31));
+	CHECK(!gps_gpd_mappage_hit(&page, 20, 0, 12, 19, 21, 5));
 }
 
 int main(void)

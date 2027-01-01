@@ -27,6 +27,7 @@ static const action_spec actions[GPS_GPD_ACT_COUNT] = {
     [GPS_GPD_ACT_ZOOM_OUT] = {"zoom_out", {"-", "_"}},
     [GPS_GPD_ACT_ZOOM_RESET] = {"zoom_reset", {"0"}},
     [GPS_GPD_ACT_FOLLOW] = {"follow", {"f"}},
+    [GPS_GPD_ACT_FULLSCREEN] = {"fullscreen", {"m"}},
     [GPS_GPD_ACT_PAN_LEFT] = {"pan_left", {"Left"}},
     [GPS_GPD_ACT_PAN_RIGHT] = {"pan_right", {"Right"}},
     [GPS_GPD_ACT_PAN_UP] = {"pan_up", {"Up"}},

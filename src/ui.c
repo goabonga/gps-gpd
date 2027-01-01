@@ -63,6 +63,7 @@ typedef struct app {
 	double fetched;
 	/* Where the receiver is. */
 	struct gps_gpd_mappage map;
+	bool fullscreen; /* the map alone, where it has the room */
 } app;
 
 /* Asks the daemon for a snapshot; on failure the last one stays shown. */
@@ -122,14 +123,14 @@ static void draw_no_daemon(const app *a)
 
 /*
  * How the body is shared: the map and, beside it or on a narrow terminal
- * above it, the fix. A map without room has no height.
+ * above it, the fix; or the map alone. What has no room has no height.
  */
 struct split {
 	int fix_y, fix_x, fix_height, fix_width;
 	int map_y, map_x, map_height, map_width;
 };
 
-static struct split split_body(void)
+static struct split split_body(const app *a)
 {
 	int rows = body_rows();
 	struct split split = {.fix_y = 2,
@@ -137,7 +138,13 @@ static struct split split_body(void)
 			      .fix_height = rows - 1,
 			      .fix_width = COLS - 4};
 
-	if (COLS >= BESIDE_MIN && rows >= GPS_GPD_MAPPAGE_HEIGHT_MIN) {
+	if (a->fullscreen && rows >= GPS_GPD_MAPPAGE_HEIGHT_MIN &&
+	    COLS >= GPS_GPD_MAPPAGE_WIDTH_MIN) {
+		split.fix_height = 0;
+		split.map_y = 1;
+		split.map_height = rows;
+		split.map_width = COLS;
+	} else if (COLS >= BESIDE_MIN && rows >= GPS_GPD_MAPPAGE_HEIGHT_MIN) {
 		/* As wide as the world is, unless the fix needs the room. */
 		int width = gps_gpd_mappage_width(rows);
 		int most = COLS - FIX_COLUMNS;
@@ -166,7 +173,7 @@ static bool fix_shown(const app *a)
 
 static void draw_body(app *a)
 {
-	struct split split = split_body();
+	struct split split = split_body(a);
 
 	if (body_rows() < 2)
 		return;
@@ -219,14 +226,15 @@ static void draw(app *a)
 /* A left press or a turn of the wheel on the map. */
 static void body_mouse(app *a, const MEVENT *event)
 {
-	struct split split = split_body();
+	struct split split = split_body(a);
 	int wheel = event->bstate & BUTTON4_PRESSED   ? 1
 		    : event->bstate & BUTTON5_PRESSED ? -1
 						      : 0;
 
 	if (!fix_shown(a) || !split.map_height ||
-	    !gps_gpd_mappage_hit(split.map_y, split.map_x, split.map_height,
-				 split.map_width, event->y, event->x))
+	    !gps_gpd_mappage_hit(&a->map, split.map_y, split.map_x,
+				 split.map_height, split.map_width, event->y,
+				 event->x))
 		return;
 	if (wheel)
 		gps_gpd_mappage_wheel(&a->map, split.map_y, split.map_x,
@@ -255,7 +263,7 @@ static void mouse(app *a)
 /* What an action does to the map; false for the other actions. */
 static bool map_action(app *a, gps_gpd_action action)
 {
-	struct split split = split_body();
+	struct split split = split_body(a);
 	int height = split.map_height, width = split.map_width;
 
 	switch (action) {
@@ -270,6 +278,10 @@ static bool map_action(app *a, gps_gpd_action action)
 		return true;
 	case GPS_GPD_ACT_FOLLOW:
 		gps_gpd_mappage_follow(&a->map, !a->map.following);
+		return true;
+	case GPS_GPD_ACT_FULLSCREEN:
+		a->fullscreen = !a->fullscreen;
+		gps_gpd_mappage_fill(&a->map, a->fullscreen, height, width);
 		return true;
 	case GPS_GPD_ACT_PAN_LEFT:
 		gps_gpd_mappage_pan(&a->map, -1, 0, height, width);
