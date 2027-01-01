@@ -310,7 +310,7 @@ class UiTests(unittest.TestCase):
         data = self.shown(master, b"48.856600 N", columns=200)
         for text in (b"ttyUSB0, 9600 baud", b"3D, GPS", b"2.352200 E", b"35.0 m",
                      b"41.5 km/h", b"84.4 deg (E)", b"2026-12-31 12:35:19 UTC",
-                     b"8 used, 11 in view", b"HDOP 1.3, VDOP 2.1, PDOP 2.5", b"3D fix"):
+                     b"8 used, 11 in view", b"1, up to 46 dB-Hz", b"HDOP 1.3, VDOP 2.1, PDOP 2.5", b"3D fix"):
             self.assertIn(text, data)
         self.quit(pid, master)
 
@@ -336,6 +336,7 @@ class UiTests(unittest.TestCase):
         data = self.shown(master, b"has no fix yet.", columns=200)
         self.assertIn(b"ttyACM0 has no fix yet.", data)
         self.assertIn(b"0 used, 3 in view", data)
+        self.assertRegex(data, rb"Received.*none")
         self.assertIn(b"no fix", data)
         self.assertNotIn(b"Latitude", data)
         self.quit(pid, master)
