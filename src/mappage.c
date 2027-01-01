@@ -66,38 +66,68 @@ int gps_gpd_mappage_width(int height)
 						 : width;
 }
 
-/* The map inside the frame, on all but its last line, and no wider than the
- * world is: twice its height in columns, centred in what is left; false when
- * the panel is too small. */
-static bool area(int y, int x, int height, int width, int *ay, int *ax, int *aw,
-		 int *ah)
+/* The map inside the frame, on all but its last line, and unless it fills
+ * the panel no wider than the world is: twice its height in columns, centred
+ * in what is left; false when the panel is too small. */
+static bool area(const struct gps_gpd_mappage *page, int y, int x, int height,
+		 int width, int *ay, int *ax, int *aw, int *ah)
 {
 	if (height < GPS_GPD_MAPPAGE_HEIGHT_MIN ||
 	    width < GPS_GPD_MAPPAGE_WIDTH_MIN)
 		return false;
 	*ay = y + 1;
 	*ah = height - 3;
-	*aw = width - 2 < 2 * *ah ? width - 2 : 2 * *ah;
+	*aw = page->filling || width - 2 < 2 * *ah ? width - 2 : 2 * *ah;
 	*ax = x + 1 + (width - 2 - *aw) / 2;
 	return true;
 }
 
+/* The zoom of the widest view: the whole world or, for a map that fills its
+ * panel, a world as wide as the aw columns of two dots. */
+static double widest(const struct gps_gpd_mappage *page, int aw)
+{
+	double least = page->map.view.min_zoom;
+
+	return page->filling ? fmax(least, ctui_geo_fit_zoom(2 * aw, 2 * aw))
+			     : least;
+}
+
+static bool zoomed_in(const struct gps_gpd_mappage *page, int aw)
+{
+	return page->map.view.zoom > widest(page, aw) + 1e-9;
+}
+
+/* Keeps the poles at the edges of the ah rows of four dots, or beyond. */
+static void keep_poles_out(ctui_geo_view *view, int ah)
+{
+	double half = 2 * ah / ctui_geo_view_scale(view), x, y;
+
+	ctui_geo_project(view->lon, view->lat, &x, &y);
+	y = half >= 0.5 ? 0.5 : fmin(fmax(y, half), 1 - half);
+	ctui_geo_unproject(x, y, &view->lon, &view->lat);
+}
+
 /* While the position is followed, a map that is zoomed in is centred on
- * it, and one that shows the whole world shows it whole. */
+ * it, and one that shows the whole world shows it whole. One that fills its
+ * panel shows every longitude, around the latitude of the position. */
 static void settle(struct gps_gpd_mappage *page, int aw, int ah)
 {
 	ctui_geo_view *view = &page->map.view;
 
 	/* Moving by nothing fits the view to the area first. */
 	ctui_map_pan(&page->map, aw, ah, 0, 0);
-	if (!page->following || !page->has_position)
-		return;
-	if (view->zoom > view->min_zoom + 1e-9) {
-		view->lon = page->longitude;
-		view->lat = ctui_geo_clamp_lat(page->latitude);
-	} else {
-		view->lon = view->lat = 0;
+	if (!zoomed_in(page, aw))
+		ctui_geo_view_set_zoom(view, widest(page, aw));
+	if (page->following && page->has_position) {
+		bool closer = zoomed_in(page, aw);
+
+		view->lon = closer ? page->longitude : 0;
+		view->lat = closer || page->filling
+				? ctui_geo_clamp_lat(page->latitude)
+				: 0;
 	}
+	if (page->filling)
+		keep_poles_out(view, ah);
 }
 
 void gps_gpd_mappage_draw(struct gps_gpd_mappage *page, int y, int x,
@@ -107,7 +137,7 @@ void gps_gpd_mappage_draw(struct gps_gpd_mappage *page, int y, int x,
 	int ay, ax, aw, ah;
 
 	ctui_frame_draw(y, x, height, width, false, false, "Map");
-	if (!area(y, x, height, width, &ay, &ax, &aw, &ah))
+	if (!area(page, y, x, height, width, &ay, &ax, &aw, &ah))
 		return;
 	settle(page, aw, ah);
 	ctui_map_draw(&page->map, ay, ax, aw, ah);
@@ -116,11 +146,25 @@ void gps_gpd_mappage_draw(struct gps_gpd_mappage *page, int y, int x,
 		 ctui_attr(CTUI_PAIR_MUTED, false));
 }
 
-bool gps_gpd_mappage_hit(int y, int x, int height, int width, int my, int mx)
+void gps_gpd_mappage_fill(struct gps_gpd_mappage *page, bool filling,
+			  int height, int width)
 {
 	int ay, ax, aw, ah;
 
-	return area(y, x, height, width, &ay, &ax, &aw, &ah) &&
+	if (page->filling && !filling &&
+	    area(page, 0, 0, height, width, &ay, &ax, &aw, &ah) &&
+	    !zoomed_in(page, aw))
+		/* The smallest world: the next area makes it fit. */
+		ctui_map_reset(&page->map, 1, 1);
+	page->filling = filling;
+}
+
+bool gps_gpd_mappage_hit(const struct gps_gpd_mappage *page, int y, int x,
+			 int height, int width, int my, int mx)
+{
+	int ay, ax, aw, ah;
+
+	return area(page, y, x, height, width, &ay, &ax, &aw, &ah) &&
 	       ctui_map_hit(aw, ah, my - ay, mx - ax);
 }
 
@@ -129,7 +173,7 @@ void gps_gpd_mappage_zoom(struct gps_gpd_mappage *page, int steps, int height,
 {
 	int ay, ax, aw, ah;
 
-	if (!area(0, 0, height, width, &ay, &ax, &aw, &ah))
+	if (!area(page, 0, 0, height, width, &ay, &ax, &aw, &ah))
 		return;
 	if (steps)
 		ctui_map_zoom(&page->map, aw, ah, steps, -1, -1);
@@ -143,7 +187,7 @@ void gps_gpd_mappage_pan(struct gps_gpd_mappage *page, int dx, int dy,
 {
 	int ay, ax, aw, ah;
 
-	if (!area(0, 0, height, width, &ay, &ax, &aw, &ah))
+	if (!area(page, 0, 0, height, width, &ay, &ax, &aw, &ah))
 		return;
 	settle(page, aw, ah);
 	page->following = false;
@@ -162,7 +206,7 @@ void gps_gpd_mappage_press(struct gps_gpd_mappage *page, int y, int x,
 {
 	int ay, ax, aw, ah;
 
-	if (!area(y, x, height, width, &ay, &ax, &aw, &ah))
+	if (!area(page, y, x, height, width, &ay, &ax, &aw, &ah))
 		return;
 	if (ctui_map_press(&page->map, aw, ah, my - ay, mx - ax))
 		ctui_map_release(&page->map);
@@ -173,7 +217,7 @@ void gps_gpd_mappage_wheel(struct gps_gpd_mappage *page, int y, int x,
 {
 	int ay, ax, aw, ah;
 
-	if (!area(y, x, height, width, &ay, &ax, &aw, &ah))
+	if (!area(page, y, x, height, width, &ay, &ax, &aw, &ah))
 		return;
 	settle(page, aw, ah);
 	if (page->following && page->has_position)

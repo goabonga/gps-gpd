@@ -7,7 +7,7 @@
 
 static const gps_gpd_config *bound;
 static gps_gpd_config defaults;
-static ctui_help_entry general[3], map[8];
+static ctui_help_entry general[3], map[9];
 static const ctui_help_group groups[] = {
     {"General", general, COUNT(general)},
     {"Map", map, COUNT(map)},
@@ -45,13 +45,15 @@ void gps_gpd_help_open(gps_gpd_help *help)
 				   "Show the whole world again"};
 	map[3] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_FOLLOW].label,
 				   "Follow the position or not"};
-	map[4] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_LEFT].label,
+	map[4] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_FULLSCREEN].label,
+				   "Show the map alone or not"};
+	map[5] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_LEFT].label,
 				   "Move the map west"};
-	map[5] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_RIGHT].label,
+	map[6] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_RIGHT].label,
 				   "Move the map east"};
-	map[6] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_UP].label,
+	map[7] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_UP].label,
 				   "Move the map north"};
-	map[7] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_DOWN].label,
+	map[8] = (ctui_help_entry){c->bindings[GPS_GPD_ACT_PAN_DOWN].label,
 				   "Move the map south"};
 	ctui_helpview_init(&help->view, groups, COUNT(groups));
 	help->view.title = "Keyboard shortcuts";

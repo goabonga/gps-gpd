@@ -120,13 +120,13 @@ static void test_bound_shortcuts(void)
 	 * and the four moves. */
 	CHECK(help.view.group_count == 2);
 	CHECK(strcmp(help.view.groups[1].title, "Map") == 0);
-	CHECK(help.view.groups[1].count == 8);
+	CHECK(help.view.groups[1].count == 9);
 	CHECK(strcmp(help.view.groups[1].entries[0].keys, "+ / =") == 0);
 	CHECK(strcmp(help.view.groups[1].entries[1].keys, "- / _") == 0);
 	CHECK(strcmp(help.view.groups[1].entries[2].keys, "0") == 0);
 	CHECK(strcmp(help.view.groups[1].entries[3].keys, "f") == 0);
-	CHECK(strcmp(help.view.groups[1].entries[4].keys, "Left") == 0);
-	CHECK(strcmp(help.view.groups[1].entries[7].keys, "Down") == 0);
+	CHECK(strcmp(help.view.groups[1].entries[5].keys, "Left") == 0);
+	CHECK(strcmp(help.view.groups[1].entries[8].keys, "Down") == 0);
 	gps_gpd_help_key(&help, KEY_F(1), LINES_, COLS_);
 	CHECK(help.open);
 	gps_gpd_help_key(&help, 'h', LINES_, COLS_);

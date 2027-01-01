@@ -14,6 +14,10 @@
  * A world map with a marker where the receiver is, drawn in a frame. While
  * the position is followed, a map that is zoomed in stays centred on it;
  * moving the map stops following.
+ *
+ * The map is no wider than the world is, which leaves the sides of a wide
+ * panel empty. Filling the panel, the world is as wide as it at least, and
+ * cut at the top and at the bottom.
  */
 struct gps_gpd_mappage {
 	ctui_map map;
@@ -23,6 +27,7 @@ struct gps_gpd_mappage {
 	bool has_position;
 	double latitude, longitude;
 	bool following;
+	bool filling;
 };
 
 /* The whole world, the position followed. */
@@ -54,7 +59,13 @@ void gps_gpd_mappage_draw(struct gps_gpd_mappage *page, int y, int x,
 			  int height, int width);
 
 /* Whether the cell (my, mx) is on the map of the panel at (y, x). */
-bool gps_gpd_mappage_hit(int y, int x, int height, int width, int my, int mx);
+bool gps_gpd_mappage_hit(const struct gps_gpd_mappage *page, int y, int x,
+			 int height, int width, int my, int mx);
+
+/* Fills the panel, of height lines and width columns until now, or stops
+ * filling it: the widest view is then the whole world again. */
+void gps_gpd_mappage_fill(struct gps_gpd_mappage *page, bool filling,
+			  int height, int width);
 
 /* Zooms in (steps > 0) or out around the centre of the map of a panel of
  * height lines and width columns; 0 shows the whole world again. */
