@@ -70,11 +70,14 @@ static struct gps_gpd_snapshot reading(void)
 			   GPS_GPD_FIX_TIME | GPS_GPD_FIX_QUALITY |
 			   GPS_GPD_FIX_MODE | GPS_GPD_FIX_USED |
 			   GPS_GPD_FIX_VIEW | GPS_GPD_FIX_HDOP |
-			   GPS_GPD_FIX_VDOP | GPS_GPD_FIX_PDOP,
+			   GPS_GPD_FIX_VDOP | GPS_GPD_FIX_PDOP |
+			   GPS_GPD_FIX_RECEIVED,
 		    .quality = GPS_GPD_QUALITY_DGPS,
 		    .mode = GPS_GPD_MODE_3D,
 		    .used = 9,
 		    .view = 14,
+		    .received = 11,
+		    .signal = 43,
 		    .latitude = -33.86,
 		    .longitude = 151.2094,
 		    .altitude = 58.5,
@@ -106,6 +109,7 @@ static void test_device_and_fix(void)
 	CHECK(out.fix.quality == GPS_GPD_QUALITY_DGPS);
 	CHECK(out.fix.mode == GPS_GPD_MODE_3D);
 	CHECK(out.fix.used == 9 && out.fix.view == 14);
+	CHECK(out.fix.received == 11 && out.fix.signal == 43);
 	CHECK(out.fix.latitude == -33.86 && out.fix.longitude == 151.2094);
 	CHECK(out.fix.altitude == 58.5 && out.fix.speed == 1.25);
 	CHECK(out.fix.course == 271.5 && out.fix.time == 1700000001.0);
